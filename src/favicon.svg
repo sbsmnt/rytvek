@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Rytvek</title>
+  <rect width="64" height="64" rx="14" fill="#090d18"/>
+  <path fill="#f3fbff" d="M8 48V28L20 16H56V28H26L20 34V48Z"/>
+  <path fill="#57f2ff" d="M28 36H40V48H28ZM44 36H56V48H44Z"/>
+</svg>

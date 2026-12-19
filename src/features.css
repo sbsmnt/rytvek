@@ -1,0 +1,356 @@
+.groups .pair {
+  display: flex;
+  align-items: center;
+  border-radius: 5px;
+}
+.groups .view {
+  background: #393d42;
+}
+.pages .groups .pair button:first-child {
+  padding: 0 3px 0 7px;
+  background: transparent;
+}
+.pages .groups .pair button:last-child {
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+}
+.pair svg {
+  width: 13px;
+}
+.pair button:hover {
+  color: white;
+}
+.groupmenu,
+.panel {
+  background: var(--surface);
+  border: 1px solid #393d42;
+  box-shadow: 0 18px 60px #0008;
+  border-radius: 14px;
+  z-index: 20;
+  color: var(--foreground);
+}
+.groupmenu {
+  padding: 6px;
+  min-width: 184px;
+  font-size: 13px;
+}
+.groupmenu > div {
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  outline: none;
+  border-radius: 6px;
+}
+.groupmenu > div:first-child {
+  color: #969da9;
+  font-size: 12px;
+}
+.groupmenu [data-highlighted] {
+  background: #34373b;
+}
+.groupmenu [data-disabled] {
+  opacity: 0.4;
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  background: #050609b8;
+  z-index: 15;
+  backdrop-filter: blur(4px);
+}
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 22px;
+  outline: none;
+}
+.panel .bar {
+  margin: 0 0 6px;
+}
+.panel p {
+  font-size: 13px;
+  color: #b8bdc6;
+}
+.actions,
+.genres,
+.density,
+.mini > div,
+.modtitle,
+.amount > div:first-child,
+.sources label,
+.mode,
+.strip > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.actions,
+.genres {
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.actions {
+  justify-content: flex-end;
+}
+.genres {
+  margin-bottom: 10px;
+}
+.density {
+  gap: 18px;
+  margin: 20px 0;
+}
+.density output {
+  min-width: 36px;
+}
+.mini {
+  display: grid;
+  gap: 4px;
+  margin: 18px 0;
+}
+.mini > div {
+  gap: 2px;
+}
+.mini span {
+  color: var(--ink);
+  font-size: 12px;
+  width: 78px;
+}
+.mini i {
+  flex: 1;
+  background: #303438;
+  height: 17px;
+  border-radius: 2px;
+}
+.mini i:nth-child(16n + 18) {
+  margin-left: 5px;
+}
+.mini .hit1,
+.mini .hit2 {
+  background: var(--ink);
+}
+.mini .hit1 {
+  opacity: 0.68;
+}
+.panel select,
+.sources select {
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #efeff1;
+  background: #2a2d32;
+}
+.channels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(89px, 1fr));
+  overflow: auto;
+  padding: 18px 0 10px;
+  gap: 6px;
+}
+.strip {
+  padding: 14px 0 8px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  background: #121417;
+  border-radius: 8px;
+  border-top: 3px solid var(--primary);
+}
+.strip button,
+.mode button {
+  background: #2c3036;
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.strip button[aria-pressed="true"],
+.mode button[aria-pressed="true"] {
+  background: var(--primary);
+  color: #171a1d;
+}
+.modulation {
+  border-top: 1px solid #313439;
+  margin-top: 16px;
+  padding-top: 12px;
+  --primary: var(--tone);
+}
+.modtitle {
+  width: 100%;
+  font-size: 13px;
+  color: #c7cbd3;
+}
+.modtitle svg:first-child {
+  color: var(--tone);
+}
+.modtitle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.sources {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.sources fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 18px;
+  background: #131518;
+  font-size: 13px;
+  color: #b7bcc6;
+  border-radius: 9px;
+  min-width: 0;
+}
+.sources legend {
+  float: left;
+  color: var(--tone);
+  font-weight: 600;
+}
+.sources label,
+.amount > div:first-child {
+  justify-content: space-between;
+}
+.sources select {
+  min-width: 55%;
+}
+.mode button {
+  flex: 1;
+}
+.amount {
+  margin-top: auto;
+}
+.amount output {
+  color: #fff;
+}
+.amount > div:first-child {
+  margin-bottom: 10px;
+}
+@media (max-width: 980px) {
+  .sources {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pages > span {
+    display: none;
+  }
+  .seq .bar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .pages .groups {
+    flex-basis: 100%;
+    justify-content: space-around;
+  }
+  .pages .pair {
+    flex: 1;
+    justify-content: center;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .triggerText {
+    display: none;
+  }
+  .mini span {
+    width: 64px;
+    font-size: 11px;
+  }
+  .mini > div {
+    gap: 1px;
+  }
+  .sources fieldset {
+    padding: 10px 8px 16px;
+    font-size: 12px;
+  }
+  .sources label {
+    flex-wrap: wrap;
+  }
+  .sources select {
+    width: 100%;
+  }
+  .modtitle {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .actions .space {
+    display: none;
+  }
+  .actions label {
+    width: 100%;
+  }
+  .panel .channels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .strip > div:first-child {
+    height: 184px;
+  }
+  .strip {
+    overflow: hidden;
+  }
+  .strip > div:last-child {
+    gap: 4px;
+  }
+}
+@media (max-width: 410px) {
+  .panel .channels {
+    grid-template-columns: repeat(7, 86px);
+  }
+  .seq .bar > button {
+    padding-inline: 7px;
+  }
+  header > button {
+    padding-inline: 8px !important;
+  }
+}
+.pages .groups .pair button:first-child {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.pages .groups .pair button:last-child {
+  flex: 0 0 auto;
+}
+@media (max-width: 700px) {
+  .pages .groups .pair button:first-child {
+    padding: 0 2px;
+    font-size: 11px;
+  }
+  .pages .groups .pair button:last-child {
+    padding: 0 2px;
+  }
+  .pages .groups {
+    gap: 1px;
+  }
+}
+@media (max-width: 350px) {
+  .pages .groups {
+    flex-wrap: wrap;
+  }
+  .groups .pair {
+    min-width: 40%;
+  }
+}
+.panel:has(.channels) {
+  width: min(842px, 95vw);
+}
+.panel .channels {
+  grid-template-columns: repeat(7, minmax(103px, 1fr));
+  gap: 7px;
+}
+.strip [data-slot="fader-meter"] .bg-muted {
+  background: #24282e;
+}
+@media (max-width: 700px) {
+  .panel .channels {
+    grid-template-columns: repeat(7, 102px);
+  }
+  .panel:has(.channels) .actions {
+    justify-content: space-between;
+    gap: 4px;
+  }
+}

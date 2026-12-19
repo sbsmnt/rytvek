@@ -1,0 +1,154 @@
+.panel:has(.exportOptions) {
+  width: min(640px, 95vw);
+}
+.panel:has(.exportOptions) > p {
+  overflow-wrap: anywhere;
+}
+.exportOptions fieldset {
+  min-width: 0;
+}
+.exportTypes,
+.voiceChoices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 18px 0;
+}
+.exportTypes {
+  background: #101113;
+  padding: 4px;
+  border-radius: 10px;
+}
+.exportTypes button,
+.voiceChoices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 7px;
+  color: #b1b8c2;
+}
+.exportTypes button[aria-pressed="true"] {
+  background: #34373b;
+  color: white;
+}
+.exportTypes button[aria-pressed="true"] svg {
+  color: var(--primary);
+}
+.formatRow,
+.packSelect,
+.bouncePreview,
+.switchRow,
+.exportResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.formatRow,
+.packSelect,
+.bouncePreview {
+  justify-content: space-between;
+}
+.formatRow label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.formatRow {
+  border-bottom: 1px solid #34383c;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.formatRow output,
+.bouncePreview output {
+  color: #c6cdd5;
+}
+.packSelect button,
+.exportResult a {
+  color: var(--primary);
+  font-size: 13px;
+}
+.voiceChoices {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 10px 0 18px;
+}
+.voiceChoices button {
+  justify-content: flex-start;
+  background: #111316;
+  border: 1px solid #34383c;
+  font-size: 13px;
+}
+.voiceChoices button[aria-pressed="true"] {
+  color: var(--voice);
+  background: color-mix(in srgb, var(--voice) 7%, #17181b);
+}
+.voiceChoices span {
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+.voiceChoices svg {
+  width: 13px;
+  height: 13px;
+}
+.switchRow {
+  margin: 12px 0;
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.switchRow input {
+  accent-color: var(--primary);
+}
+.switchRow:has(:disabled) {
+  opacity: 0.5;
+}
+.bouncePreview strong {
+  overflow-wrap: anywhere;
+}
+.exportOptions .actions {
+  padding-top: 16px;
+  border-top: 1px solid #34383c;
+}
+.exportResult {
+  font-size: 13px;
+  color: #c2c8ce;
+}
+.exportResult:not(:empty) {
+  margin-top: 12px;
+}
+.exportResult audio {
+  width: 100%;
+  height: 40px;
+}
+.exportResult a {
+  text-decoration: underline;
+}
+.quickPack {
+  margin-right: auto;
+}
+.exportOptions button:hover {
+  filter: brightness(1.15);
+}
+.exportTypes button:focus-visible,
+.voiceChoices button:focus-visible {
+  outline: 2px solid #fff;
+}
+@media (max-width: 600px) {
+  .voiceChoices {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .exportTypes button {
+    font-size: 13px;
+    padding: 8px 3px;
+  }
+  .exportOptions .actions {
+    justify-content: space-between;
+  }
+  .exportOptions .actions button {
+    padding-inline: 7px;
+  }
+}

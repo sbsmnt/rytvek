@@ -1,0 +1,294 @@
+.projectTitle {
+  max-width: 36%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sequenceName,
+.sequenceName label,
+.toolrow,
+.slotpreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sequenceName {
+  margin-bottom: 10px;
+}
+.sequenceName label {
+  color: var(--primary);
+  font-family: "IBM Plex Mono";
+  max-width: 58%;
+}
+.sequenceName input,
+.toolrow input,
+.toolrow select {
+  font: 500 14px "Space Grotesk Variable";
+  padding: 7px 10px;
+  background: #111316;
+  border: 1px solid #32363b;
+  color: white;
+  border-radius: 7px;
+  min-width: 0;
+}
+.sequenceName input {
+  width: 260px;
+}
+.toolrow {
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #bdc4cc;
+  margin: 10px 0;
+}
+.toolrow input[type="number"] {
+  width: 90px;
+}
+.toolrow input[type="search"] {
+  max-width: 100%;
+}
+.toolrow select {
+  max-width: 220px;
+}
+.toolrow h2,
+.toolrow h3 {
+  color: white;
+}
+.toolrow h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  padding: 14px 0 18px;
+  font-size: 13px;
+  color: #c3c6cd;
+}
+.sampler .toolrow:first-child {
+  margin-top: 0;
+}
+.sampler .controls + .toolrow {
+  border-top: 1px solid #33363c;
+  padding-top: 14px;
+}
+.sampler .toolrow > span,
+.fixed {
+  font-size: 12px;
+  color: #969faa;
+}
+.sampler .fixed {
+  align-self: center;
+}
+.sampler .amount output {
+  font-size: 12px;
+}
+.sampler .controls:nth-child(4) .amount:not(:last-child) output {
+  display: none;
+}
+.waveScroll {
+  overflow: auto;
+  border-radius: 8px;
+  margin: 14px 0;
+}
+.wave {
+  position: relative;
+  background: #0f1114;
+  color: #ed91d5;
+  min-width: 690px;
+  height: 118px;
+}
+.wave:has(button:nth-child(35)) {
+  min-width: 1200px;
+}
+.wave svg {
+  width: 100%;
+  height: 90px;
+  position: absolute;
+  top: 3px;
+}
+.wave button {
+  position: absolute;
+  height: 100%;
+  border-left: 1px solid #ffffff36;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding-bottom: 5px;
+  font: 11px "IBM Plex Mono";
+  color: #ccc;
+}
+.wave button[aria-pressed="true"],
+.wave button:hover {
+  background: #ff96e239;
+  color: white;
+  border-left: 2px solid #ff96e2;
+}
+.pad sup {
+  font-size: 9px;
+}
+.panel:has(.library) {
+  width: min(920px, 95vw);
+}
+.library .toolrow:first-child input {
+  flex: 1;
+}
+.library [role="status"] {
+  color: var(--primary);
+  margin: 7px 0;
+}
+.collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+  gap: 10px;
+}
+.snapshot {
+  border: 1px solid #35383c;
+  border-radius: 9px;
+  background: #101215;
+  padding: 14px;
+  min-width: 0;
+}
+.snapshot strong {
+  color: white;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.snapshot .toolrow {
+  margin: 0 0 3px;
+}
+.snapshot .date {
+  color: #a1a5ac;
+  font-size: 12px;
+}
+.snapshot .mini {
+  gap: 2px;
+  margin: 12px 0;
+}
+.snapshot .mini > div {
+  gap: 1px;
+}
+.snapshot .mini i {
+  height: 11px;
+  border-radius: 1px;
+}
+.snapshot .mini span {
+  width: 60px;
+  font-size: 10px;
+}
+.slotpreview {
+  gap: 4px;
+}
+.slotpreview button[title] {
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: #212328;
+}
+.slotpreview button[aria-pressed="true"] {
+  color: var(--primary);
+  background: #333a30;
+}
+.slotpreview span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  padding-left: 4px;
+}
+.panel:has(.strip:nth-child(8)) {
+  width: min(945px, 95vw);
+}
+.channels:has(.strip:nth-child(8)) {
+  grid-template-columns: repeat(8, minmax(102px, 1fr));
+}
+@media (max-width: 850px) {
+  .projectTitle {
+    display: none;
+  }
+  .controls {
+    gap: 14px;
+  }
+  .sequenceName input {
+    width: 100%;
+  }
+}
+@media (max-width: 650px) {
+  .controls {
+    grid-template-columns: 1fr;
+    padding: 12px 4px;
+    gap: 16px;
+  }
+  .sequenceName {
+    gap: 5px;
+  }
+  .sequenceName label {
+    max-width: 52%;
+  }
+  .editor .bar {
+    flex-wrap: wrap;
+  }
+  .toolrow .space {
+    display: none;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  .wave {
+    min-width: 920px;
+  }
+  .library .titlePicker {
+    flex-basis: 100%;
+  }
+  .snapshot .mini span {
+    width: 50px;
+  }
+  .snapshot .mini i:nth-child(16n + 18) {
+    margin-left: 1px;
+  }
+  .snapshot .mini > div {
+    gap: 0.7px;
+  }
+}
+.titlePicker {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.titlePicker button svg {
+  color: var(--primary);
+}
+.recentTitles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.recentTitles small {
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+.recentTitles button {
+  font:
+    500 12px "IBM Plex Mono",
+    monospace;
+  color: #c5cbd2;
+  border: 1px solid #383b40;
+  padding: 4px 8px;
+  border-radius: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recentTitles button:hover {
+  color: var(--primary);
+  background: #262a2e;
+}

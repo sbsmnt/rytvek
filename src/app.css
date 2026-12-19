@@ -1,0 +1,658 @@
+@import "tailwindcss";
+@import "./styles/eira.css";
+.dark {
+  --background: #101113;
+  --surface: #191b1e;
+  --primary: #c2f875;
+  --primary-foreground: #152009;
+  --foreground: #f2f3f5;
+  --accent: #32363a;
+  --input: #393d41;
+  --muted: #383c40;
+  --radius: 10px;
+  color-scheme: dark;
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    500 14px "Space Grotesk Variable",
+    sans-serif;
+}
+button {
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast);
+}
+button:focus-visible,
+.knob:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+}
+main {
+  width: min(1240px, 94%);
+  margin: 0 auto;
+  padding: 24px 0;
+}
+header,
+.brand,
+.logo,
+.bar,
+.transport,
+.control,
+.tempo,
+h2,
+.slots,
+.track,
+.name,
+.audition,
+.synth,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  margin-bottom: 24px;
+}
+.brand {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -1.3px;
+}
+.logo {
+  gap: 3px;
+  transform: skew(-12deg);
+  margin: 0 4px;
+}
+.logo i {
+  width: 4px;
+  background: var(--primary);
+  border-radius: 1px;
+}
+small,
+output,
+.slots,
+.track button:not(.name),
+.tempo input {
+  font:
+    500 12px "IBM Plex Mono",
+    monospace;
+}
+small {
+  font-size: 11px;
+  color: #a8adb6;
+  letter-spacing: 1.3px;
+}
+header small {
+  border-left: 1px solid #393b3e;
+  padding: 3px 16px;
+  margin-left: 8px;
+}
+.space {
+  flex: 1;
+}
+section {
+  background: var(--surface);
+  border: 1px solid #2d3034;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  padding: 18px 22px;
+}
+.transport {
+  gap: 26px;
+}
+.play {
+  width: 112px;
+  height: 42px;
+  font-size: 16px;
+}
+.tempo {
+  border: 1px solid #35383d;
+  background: #131517;
+  border-radius: 8px;
+  padding: 4px;
+  gap: 5px;
+}
+.tempo button {
+  padding: 7px;
+  color: #b9bec5;
+  border-radius: 5px;
+}
+.tempo input {
+  width: 38px;
+  text-align: right;
+  font-size: 19px;
+  appearance: textfield;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.control {
+  width: 214px;
+  gap: 14px;
+}
+.control svg {
+  flex-shrink: 0;
+}
+.control output {
+  min-width: 32px;
+}
+.bar {
+  margin-bottom: 16px;
+  gap: 6px;
+}
+h2 {
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  margin-right: 15px;
+}
+h2 svg {
+  color: #9ba0a9;
+  width: 19px;
+  height: 19px;
+}
+.slots {
+  background: #101214;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+.slots button {
+  width: 36px;
+  height: 28px;
+  border-radius: 5px;
+  color: #acb1b8;
+}
+.slots button[aria-pressed="true"] {
+  background: #393d42;
+  color: white;
+}
+.slots button:hover,
+.tempo button:hover,
+.track button:hover {
+  background: #35393d;
+}
+.accentIcon,
+.pad svg {
+  transform: rotate(180deg);
+  stroke-width: 3;
+}
+.scroll {
+  overflow: auto;
+  padding: 3px;
+  margin: -3px;
+}
+.matrix {
+  min-width: 846px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 182px repeat(16, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+.row:first-child {
+  margin: 0 0 9px;
+  color: #848b96;
+}
+.row small {
+  padding-left: 12px;
+}
+.row output {
+  text-align: center;
+}
+.row output:nth-child(4n + 2) {
+  color: #e0e1e5;
+}
+.row output.now {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.row > :is(button, output):nth-child(4n + 5):not(:last-child) {
+  margin-right: 7px;
+}
+.track {
+  gap: 4px;
+  margin-right: 7px;
+}
+.track button {
+  border-radius: 5px;
+}
+.track button:not(.name) {
+  width: 25px;
+  height: 26px;
+  background: #282b2f;
+  color: #b2b6bf;
+}
+.track button:not(.name)[aria-pressed="true"] {
+  background: var(--ink);
+  color: black;
+}
+.name {
+  height: 36px;
+  flex: 1;
+  padding-left: 10px;
+}
+.name i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.selected .name,
+.audition {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.pad {
+  height: clamp(35px, 4.55vh, 54px);
+  border-radius: 6px;
+  background: #2c2f33;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 1px #ffffff08;
+}
+.pad:nth-child(4n + 2) {
+  background: #36393e;
+}
+.pad.v1,
+.pad.v2 {
+  background: var(--ink);
+  color: #16171a;
+}
+.pad:hover {
+  filter: brightness(1.25);
+  outline: 1px solid var(--ink);
+}
+.pad.current {
+  box-shadow: inset 0 0 0 2px white;
+  filter: brightness(1.3);
+}
+.muted .pad {
+  opacity: 0.3;
+}
+.seq {
+  padding-bottom: 22px;
+}
+.audition {
+  --ink: var(--tone);
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.synth {
+  gap: 22px;
+}
+.scope {
+  color: var(--tone);
+  width: 23%;
+  height: 115px;
+  border-radius: 8px;
+  border: 1px solid #303437;
+  background-color: #101214;
+  background-image:
+    linear-gradient(#ffffff09 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.dials {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+.dial {
+  text-align: center;
+  color: #bec2cb;
+  font-size: 13px;
+  user-select: none;
+}
+.dial output {
+  display: block;
+  color: white;
+  margin-top: 4px;
+}
+.knob {
+  position: relative;
+  width: min(78px, 96%);
+  aspect-ratio: 1;
+  margin: auto;
+  touch-action: none;
+  cursor: ns-resize;
+  border-radius: 50%;
+}
+.knob svg {
+  width: 100%;
+  height: 100%;
+}
+.knob span {
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: #303337;
+  border: 1px solid #474a4f;
+  box-shadow: 0 2px 6px #0007;
+}
+.knob span:before {
+  content: "";
+  position: absolute;
+  top: 6%;
+  width: 3px;
+  height: 29%;
+  left: calc(50% - 1.5px);
+  background: var(--tone);
+  border-radius: 3px;
+}
+footer {
+  justify-content: space-between;
+  font-size: 12px;
+  color: #9398a1;
+}
+@media (max-width: 950px) {
+  .synth {
+    display: block;
+  }
+  .scope {
+    width: 100%;
+    height: 70px;
+    margin-bottom: 12px;
+  }
+  .transport {
+    gap: 12px;
+  }
+  .control {
+    width: 180px;
+  }
+  .track,
+  .row small {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    margin-right: 0;
+    padding-right: 6px;
+  }
+}
+@media (max-width: 760px) {
+  main {
+    padding-top: 14px;
+  }
+  header {
+    gap: 0;
+    margin-bottom: 14px;
+  }
+  header small,
+  .transport .space,
+  .seq .space {
+    display: none;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .bar,
+  .transport,
+  footer {
+    flex-wrap: wrap;
+  }
+  section {
+    padding: 14px 12px;
+  }
+  .transport {
+    justify-content: space-between;
+  }
+  .control {
+    width: 47%;
+    gap: 7px;
+  }
+  .control small {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  .control output {
+    min-width: 25px;
+  }
+  .dials {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 14px;
+  }
+  .seq h2 {
+    flex: 1;
+  }
+  .slots button {
+    width: 29px;
+  }
+  .seq .slots {
+    margin-left: auto;
+  }
+  .bar {
+    gap: 2px;
+  }
+  h2 {
+    font-size: 16px;
+    margin-right: 4px;
+    gap: 6px;
+  }
+  .editor h2 svg,
+  .editor .bar > button:last-child svg {
+    display: none;
+  }
+  .editor .bar > button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .row {
+    grid-template-columns: 150px repeat(16, 1fr);
+  }
+  .name {
+    font-size: 12px;
+    padding-left: 3px;
+    gap: 6px;
+  }
+  .pad {
+    height: 39px;
+  }
+  .matrix {
+    min-width: 910px;
+  }
+  .track {
+    gap: 2px;
+  }
+  .track button:not(.name) {
+    width: 23px;
+  }
+  .seq .bar:after {
+    content: "";
+    order: -1;
+  }
+  .seq .bar > button:first-of-type {
+    margin-left: auto;
+  }
+}
+@media (max-width: 620px) {
+  .seq .bar:after {
+    display: none;
+  }
+  .seq .bar .space {
+    display: block;
+    flex: 0 0 100%;
+    height: 4px;
+  }
+  .seq .bar > button:first-of-type {
+    margin: 0 auto 0 0;
+  }
+}
+.sync,
+.pages,
+.pages label,
+.sync label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sync,
+.pages {
+  font-size: 13px;
+  color: #b1b8c2;
+}
+.sync {
+  margin: -10px 0 7px;
+  min-height: 32px;
+}
+.sync > span,
+.pages > span {
+  font-size: 12px;
+  color: #9da3ad;
+}
+.sync select,
+.pages select {
+  max-width: 230px;
+  padding: 5px 10px;
+  background: #282c30;
+  color: #eef1f4;
+  border-radius: 6px;
+  border: 1px solid #393d42;
+}
+.pages {
+  margin-bottom: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #303236;
+}
+.pages .slots button {
+  width: auto;
+  padding: 0 10px;
+}
+.pages .playing {
+  box-shadow: inset 0 -2px var(--primary);
+}
+.pad {
+  position: relative;
+}
+.pad.pinned:after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  background: #17191c;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.pad.chosen {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.note {
+  color: var(--tone);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.dial.locked output {
+  color: var(--tone);
+}
+.dial.locked output:before {
+  content: "● ";
+  font-size: 10px;
+}
+.readout {
+  padding: 10px 20px;
+}
+@media (min-width: 1000px) {
+  .transport {
+    margin-bottom: 12px;
+  }
+  .sync {
+    float: right;
+    position: relative;
+    margin: -72px 284px 0 0;
+  }
+  .sync:has(select) {
+    float: none;
+    margin: 0 0 12px;
+  }
+}
+@media (max-width: 1130px) {
+  .sync {
+    float: none;
+    margin: 0 0 10px;
+  }
+}
+@media (max-width: 700px) {
+  .pages > span {
+    display: none;
+  }
+  .pages {
+    gap: 6px;
+  }
+  .pages .slots button {
+    padding: 0 6px;
+  }
+  .sync > span {
+    display: none;
+  }
+  .pages label {
+    gap: 4px;
+  }
+  .pages select {
+    padding: 5px;
+  }
+  .pages .slots {
+    order: 3;
+  }
+  .pages .space {
+    display: none;
+  }
+  .pages > button:last-child {
+    margin-left: auto;
+  }
+  .pages:has(.slots button:nth-child(2)) .slots {
+    flex-basis: 100%;
+    justify-content: space-around;
+  }
+  .pages:has(.slots button:nth-child(2)) .slots button {
+    flex: 1;
+  }
+}
+@media (min-width: 950px) and (max-height: 920px) {
+  main {
+    padding-top: 12px;
+  }
+  header {
+    margin-bottom: 12px;
+  }
+  section {
+    padding: 12px 18px;
+    margin-bottom: 12px;
+  }
+  .pad {
+    height: 36px;
+  }
+  .seq {
+    padding-bottom: 14px;
+  }
+  .bar {
+    margin-bottom: 10px;
+  }
+  .pages {
+    padding-top: 7px;
+    margin-bottom: 7px;
+  }
+  .sync:not(:has(select)) {
+    margin-top: -62px;
+  }
+}
+@media (max-width: 1130px) {
+  .sync:not(:has(select)) {
+    margin: 0 0 10px;
+  }
+}
+.dials[inert] {
+  opacity: 0.48;
+}
