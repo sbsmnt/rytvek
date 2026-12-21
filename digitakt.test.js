@@ -5,11 +5,12 @@ import {
   checksum,
   deviceName,
   digitaktProject,
+  lengthValue,
   plan,
   slotNumber,
 } from "./src/digitakt.js";
 import { encode } from "./src/generation.js";
-import { blankProject, usedPatterns } from "./src/project.js";
+import { blankProject, check, usedPatterns } from "./src/project.js";
 import { inventory } from "./src/pack.js";
 import { sameProject } from "./src/storage.js";
 
@@ -79,11 +80,11 @@ test("sample slots skip the Off value at the start of every bank", () => {
   assert.equal(deviceName("???", "RYTVEK"), "RYTVEK");
 });
 
-test("tracks own the first slots, then slices, retriggers and locked hits", () => {
+test("tracks own the first slots, then slices and locked hits", () => {
   const { samples } = plan(song());
   assert.deepEqual(samples.map((x) => x.label).slice(7), [
+    "Slice-03",
     "Slice-05",
-    "Slice-03-x4",
     "Snare-Lock-B32",
   ]);
   const without = plan(song(), { sample: false });
@@ -140,11 +141,41 @@ test("a Digitakt II project holds the four patterns and points at the right slot
     [...image.subarray(pattern(2) + 0x10a04).subarray(0, 2)],
     [36, 7],
   );
-  assert.equal(lock(2, 0), 0xffff);
-  assert.equal(lock(2, 63), 9);
+  // Slot 8 is the track's own, so the slices take 9 and 10 at most.
+  assert.deepEqual([lock(2, 0), lock(2, 63)], [9, 0xffff]);
   const preset = 0xae0200 + 0x3c + 3 * 1109;
   assert.equal(text(preset + 12), "SNARE");
   assert.equal(view.getUint16(preset + 0x64), 4);
+});
+
+test("retriggers become retrigs on their trigs", () => {
+  // The device counts 14 as one step, then 30, 46 and 62 as two, four and eight.
+  assert.deepEqual(
+    [0.125, 0.5, 1, 2, 3, 4, 6, 8, 16].map(lengthValue),
+    [0, 6, 14, 30, 38, 46, 54, 62, 78],
+  );
+  const s = song();
+  s.retrigs[0] = {
+    "0:0": { rate: 24, length: 2, fade: -64 },
+    "0:5": { rate: 80, length: 0.5, fade: 0 },
+  };
+  const { image, view } = readProject(
+    digitaktProject(plan(check(s)), { title: "TEST", bpm: 120, swing: 0 }),
+  );
+  const read = (p, t, n) => {
+    const track = 0x204 + p * 0x15c00 + t * 0x4a0;
+    return [
+      view.getUint16(track + n * 2),
+      ...[0x280, 0x300, 0x380].map((o) => image[track + o + n]),
+    ];
+  };
+  assert.deepEqual(read(0, 0, 0), [0x8383, 30, 11, 0]);
+  assert.deepEqual(read(0, 0, 5), [0x8393, 6, 16, 64]);
+  // A slice painted with ×4 is four hits in one step.
+  assert.deepEqual(read(2, 7, 63), [0x8393, 14, 15, 64]);
+  assert.deepEqual(read(2, 7, 0), [0x381, 255, 255, 255]);
+  const gates = [4, 10, 16, 22].map((o) => image[0x200 + 0x4a04 + o]);
+  assert.deepEqual(gates, [30, 30, 30, 30]);
 });
 
 test("a full export uses every pattern with steps", () => {

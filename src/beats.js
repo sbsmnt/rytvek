@@ -108,30 +108,45 @@ export function generate(style, density, bars, random = Math.random) {
   }
   return rows;
 }
-export function copyPage(grid, map, page, values = {}) {
-  const start = page * 16;
-  const locks = {};
-  for (const [key, v] of Object.entries(map)) {
-    const [i, j] = key.split(":").map(Number);
-    if (j >= start && j < start + 16) locks[i + ":" + (j - start)] = { ...v };
-  }
-  const velocities = {};
+// Velocities and retriggers are stored by "voice:step".
+function cut(values, start, end) {
+  const out = {};
   for (const [key, v] of Object.entries(values)) {
-    const [i, j] = key.split(":").map(Number);
-    if (j >= start && j < start + 16) velocities[i + ":" + (j - start)] = v;
+    const [i, n] = key.split(":").map(Number);
+    if (n >= start && n < end) out[i + ":" + (n - start)] = v;
   }
+  return out;
+}
+// Voices without new rows keep their values.
+function place(values, added, rows, start, end) {
+  const out = {};
+  for (const [key, v] of Object.entries(values)) {
+    const [i, n] = key.split(":").map(Number);
+    if (!rows[i] || n < start || n >= end) out[key] = v;
+  }
+  for (const [key, v] of Object.entries(added)) {
+    const [i, n] = key.split(":").map(Number);
+    out[i + ":" + (start + n)] = v;
+  }
+  return out;
+}
+export function copyPage(grid, map, page, values = {}, retrigs = {}) {
+  const start = page * 16,
+    end = start + 16;
   return {
-    velocities,
-    rows: grid.map((r) => r.slice(start, start + 16)),
-    locks,
+    velocities: cut(values, start, end),
+    retrigs: cut(retrigs, start, end),
+    rows: grid.map((r) => r.slice(start, end)),
+    locks: structuredClone(cut(map, start, end)),
   };
 }
 export function replaceRegion(
   grid,
   map,
   page,
-  { rows, locks = {}, velocities = {} },
+  { rows, locks = {}, velocities = {}, retrigs = {} },
   values = {},
+  rolls = {},
 ) {
   const start = page * 16,
     end = start + rows[0].length;
@@ -140,23 +155,10 @@ export function replaceRegion(
     ...(rows[i] ?? r.slice(start, end)),
     ...r.slice(end),
   ]);
-  const to = {};
-  for (const [key, v] of Object.entries(map)) {
-    const n = Number(key.split(":")[1]);
-    if (n < start || n >= end) to[key] = v;
-  }
-  for (const [key, v] of Object.entries(locks)) {
-    const [i, j] = key.split(":").map(Number);
-    to[i + ":" + (start + j)] = { ...v };
-  }
-  const nextVelocities = {};
-  for (const [key, v] of Object.entries(values)) {
-    const [i, n] = key.split(":").map(Number);
-    if (!rows[i] || n < start || n >= end) nextVelocities[key] = v;
-  }
-  for (const [key, v] of Object.entries(velocities)) {
-    const [i, n] = key.split(":").map(Number);
-    nextVelocities[i + ":" + (start + n)] = v;
-  }
-  return [next, to, nextVelocities];
+  return [
+    next,
+    place(map, structuredClone(locks), rows, start, end),
+    place(values, velocities, rows, start, end),
+    place(rolls, retrigs, rows, start, end),
+  ];
 }

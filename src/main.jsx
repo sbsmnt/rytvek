@@ -4,7 +4,6 @@ import { MotionConfig } from "motion/react";
 import {
   Play,
   Square,
-  Undo2,
   Trash2,
   Upload,
   Volume2,
@@ -37,13 +36,15 @@ import { Sampler, VoiceTool } from "./tools";
 import { ExportDialog } from "./export";
 import { isAudible, scheduleStep } from "./sequence";
 import { Projects } from "./projects";
+import { Arrangement } from "./arrange.jsx";
+import { advance, locate, songSteps } from "./arrange.js";
 import { filename, store } from "./storage";
 import { decode, hasAudio, pin, playSlice } from "./samples";
 import { About } from "./about";
 import { sliceOf, encode, repeats } from "./generation";
 import { tracks } from "./project";
 
-import { Pages, Mixer, Beats, Modulation } from "./features";
+import { Pages, Mixer, Beats, Modulation, HistoryButtons } from "./features";
 import { copyPage, replaceRegion } from "./beats";
 const engine = new Engine(),
   slots = ["A", "B", "C", "D"],
@@ -52,6 +53,8 @@ import { check, initial, blank, sound } from "./project";
 import { Pad, StepPanel } from "./steps";
 import { activeVelocities, setVelocity } from "./velocity";
 import { triggerStep } from "./sequence";
+import { retrigAt, setRetrig } from "./retrig.js";
+import { emptyHistory, record, redo, sameSteps, undo } from "./history.js";
 import { SlidersHorizontal } from "lucide-react";
 import { Appearance } from "./appearance";
 import "./rytvek.css";
@@ -169,20 +172,37 @@ function Dial({ spec: [label, min, max, unit], value, set, reset, locked }) {
     </div>
   );
 }
+// Text fields and dialogs keep their own undo. The step menu edits the sequencer.
+function historyKey(e) {
+  const key = e.key.toLowerCase();
+  if (
+    !(e.metaKey || e.ctrlKey) ||
+    e.altKey ||
+    !["z", "y"].includes(key) ||
+    e.target.closest('input,[role="dialog"]:not(.stepPanel),[role="menu"]')
+  )
+    return null;
+  return key === "y" || e.shiftKey ? "redo" : "undo";
+}
 function App({ start }) {
   const [panel, openPanel] = useState(null),
     [inspect, inspecting] = useState(false);
   const [song, write] = useState(start),
     [voice, select] = useState(0),
     [running, run] = useState(false),
-    [cursor, mark] = useState(-1),
+    [now, mark] = useState(null),
+    [mode, setMode] = useState("pattern"),
     [accent, A] = useState(false),
-    [undo, U] = useState(null),
+    [history, remember] = useState(emptyHistory),
     [error, E] = useState("");
   const commands = useRef(),
     live = useRef(),
     file = useRef(),
     clock = useRef(null);
+  // What the transport is playing, where the song is, and the row to start it from.
+  const playing = useRef("pattern"),
+    place = useRef(null),
+    cue = useRef(0);
   const [page, P] = useState(0),
     [locking, L] = useState(false),
     [target, T] = useState(null),
@@ -253,14 +273,26 @@ function App({ start }) {
       return;
     }
     const next = encode(selected, repeat);
-    change(grid.with(7, grid[7].with(j, code === next ? 0 : next)));
+    // A painted slice brings its own repeat setting.
+    change(
+      grid.with(7, grid[7].with(j, code === next ? 0 : next)),
+      slot,
+      map,
+      length,
+      velocities,
+      null,
+      setRetrig(retrigs, 7, j, null),
+    );
   }
 
   const { patterns, slot, bpm, swing, volume, kit, lengths, locks } = song;
+  // A song can play other patterns than the one on screen.
+  const cursor = now?.slot === slot ? now.step : -1;
   const grid = patterns[slot],
     length = lengths[slot],
     map = locks[slot],
     velocities = song.velocities[slot],
+    retrigs = song.retrigs[slot],
     active = target !== null;
   const key = voice + ":" + target,
     values = map[key] || {};
@@ -278,8 +310,15 @@ function App({ start }) {
   function replace(page, data) {
     if (data.rows[7]?.some(Boolean) && !sample.enabled)
       updateSample({ enabled: true, ...pin(sample) });
-    const [rows, locks, vel] = replaceRegion(grid, map, page, data, velocities);
-    change(rows, slot, locks, length, vel);
+    const [rows, locks, vel, rolls] = replaceRegion(
+      grid,
+      map,
+      page,
+      data,
+      velocities,
+      retrigs,
+    );
+    change(rows, slot, locks, length, vel, null, rolls);
     switchPage(page);
     L(false);
   }
@@ -295,7 +334,7 @@ function App({ start }) {
     T(null);
   }
   const audible = (i) => isAudible(song, i);
-  live.current = { song };
+  live.current = { song, mode };
   function patch(x) {
     write((old) => ({ ...old, ...x }));
   }
@@ -370,26 +409,42 @@ function App({ start }) {
   const device = useRef({}),
     external = route.startsWith("in:"),
     marks = useRef(new Set());
-  function fire(step, time, bpm, swing) {
-    const n = scheduleStep(
+  // Finds the pattern step for a transport step. Null when the song is over.
+  function find(n) {
+    const s = live.current.song;
+    if (playing.current !== "song")
+      return { slot: s.slot, step: n % s.lengths[s.slot] };
+    const last = place.current;
+    const next = last && last.n + 1 === n ? advance(s, last) : locate(s, n);
+    place.current = next && { ...next, n };
+    return next;
+  }
+  function begin() {
+    playing.current = live.current.mode;
+    place.current = null;
+  }
+  function fire(at, n, time, bpm, swing) {
+    scheduleStep(
       engine,
-      live.current.song,
+      { ...live.current.song, slot: at.slot },
       audio.current,
-      step,
+      at.step,
       time,
       bpm,
       swing,
+      time,
+      n - at.step,
     );
     const id = setTimeout(
       () => {
         marks.current.delete(id);
-        mark(n);
+        mark(at);
       },
       Math.max(0, (time - engine.ctx.currentTime) * 1000),
     );
     marks.current.add(id);
   }
-  function stop() {
+  function stop({ ring } = {}) {
     clearInterval(clock.current);
     clock.current = null;
     marks.current.forEach(clearTimeout);
@@ -404,9 +459,9 @@ function App({ start }) {
       } catch {}
       d.sending = false;
     }
-    engine.stop();
+    if (ring !== true) engine.stop();
     run(false);
-    mark(-1);
+    mark(null);
   }
   function detach() {
     stop();
@@ -475,18 +530,24 @@ function App({ start }) {
           engine.stop();
           marks.current.forEach(clearTimeout);
           marks.current.clear();
+          begin();
           run(true);
         },
         stop,
-        step: (n, bpm) =>
-          fire(
-            n,
-            engine.ctx.currentTime +
-              0.004 +
-              (n % 2 ? (live.current.song.swing * 0.01 * 15) / bpm : 0),
-            bpm,
-            live.current.song.swing,
-          ),
+        step: (n, bpm) => {
+          const at = find(n);
+          if (at)
+            fire(
+              at,
+              n,
+              engine.ctx.currentTime +
+                0.004 +
+                (n % 2 ? (live.current.song.swing * 0.01 * 15) / bpm : 0),
+              bpm,
+              live.current.song.swing,
+            );
+          else mark(null);
+        },
       });
       port.onmidimessage = (e) => {
         if (d !== device.current) return;
@@ -512,10 +573,17 @@ function App({ start }) {
       return;
     }
     if (clock.current !== null) return stop();
+    const from = cue.current;
+    cue.current = 0;
+    if (mode === "song" && !song.arrangement.rows.length) {
+      E("The song is empty. Add a pattern first.");
+      return;
+    }
     if (!(await unlock()) || clock.current !== null || device.current !== d)
       return;
+    begin();
     let time = engine.ctx.currentTime + 0.04,
-      n = 0,
+      n = playing.current === "song" ? songSteps(song, from) : 0,
       pairBpm,
       pairSwing;
     function tick() {
@@ -523,6 +591,17 @@ function App({ start }) {
         now = engine.ctx.currentTime;
       if (time < now - 0.1) time = now + 0.01;
       while (time < now + 0.09) {
+        const at = find(n);
+        if (!at) {
+          // Stop on the beat after the last step, and let its sounds ring out.
+          clearInterval(clock.current);
+          const id = setTimeout(
+            () => stop({ ring: true }),
+            Math.max(0, time - now) * 1000,
+          );
+          marks.current.add(id);
+          return;
+        }
         if (n % 2 === 0) {
           pairBpm = s.bpm;
           pairSwing = s.swing;
@@ -541,7 +620,7 @@ function App({ start }) {
             }
           }
         }
-        fire(n, time, pairBpm, pairSwing);
+        fire(at, n, time, pairBpm, pairSwing);
         time += interval(pairBpm, pairSwing, n++);
       }
     }
@@ -551,6 +630,11 @@ function App({ start }) {
   }
   useEffect(() => {
     function key(e) {
+      if (historyKey(e)) {
+        e.preventDefault();
+        commands.current.travel(historyKey(e));
+        return;
+      }
       if (
         e.repeat ||
         e.ctrlKey ||
@@ -575,33 +659,64 @@ function App({ start }) {
       stop();
     };
   }, []);
-  commands.current = { play, preview };
+  commands.current = { play, preview, travel };
+  function playFrom(row) {
+    stop();
+    cue.current = row;
+    play();
+  }
+  function switchMode(next) {
+    setMode(next);
+    openPanel(null);
+    L(false);
+    T(null);
+  }
+  // Edits with the same tag in quick succession undo together.
+  function commit(part, where, tag) {
+    if (!sameSteps(song, { ...song, ...part }))
+      remember((h) => record(h, song, where, tag, Date.now()));
+    patch(part);
+  }
+  function travel(direction) {
+    const move = (direction === "undo" ? undo : redo)(history, song);
+    if (!move) return;
+    const { where, values } = move;
+    remember(move.history);
+    if (where.view !== mode) switchMode(where.view);
+    if (where.view === "song") return patch(values);
+    patch({ ...values, slot: where.slot });
+    P(where.page);
+    if (where.slot !== slot) openPanel(null);
+    if (where.slot !== slot || !values.patterns[slot][voice][target]) T(null);
+  }
   function change(
     pattern,
     index = slot,
     nextMap = map,
     nextLength = length,
     nextVelocities = velocities,
-    keepUndo = false,
+    tag = null,
+    nextRetrigs = retrigs,
   ) {
-    if (!keepUndo)
-      U({
-        velocities: song.velocities[index],
-        index,
-        old: patterns[index],
-        map: locks[index],
-        length: lengths[index],
-      });
-    patch({
-      velocities: song.velocities.with(
-        index,
-        activeVelocities(pattern, nextVelocities),
-      ),
-      patterns: patterns.with(index, pattern),
-      slot: index,
-      locks: locks.with(index, nextMap),
-      lengths: lengths.with(index, nextLength),
-    });
+    commit(
+      {
+        velocities: song.velocities.with(
+          index,
+          activeVelocities(pattern, nextVelocities),
+        ),
+        // Both maps drop the steps that no longer hold a hit.
+        retrigs: song.retrigs.with(
+          index,
+          activeVelocities(pattern, nextRetrigs),
+        ),
+        patterns: patterns.with(index, pattern),
+        slot: index,
+        locks: locks.with(index, nextMap),
+        lengths: lengths.with(index, nextLength),
+      },
+      { view: "pattern", slot: index, page: index === slot ? view : 0 },
+      tag,
+    );
     if (index !== slot || nextLength !== length) {
       P(0);
       T(null);
@@ -626,11 +741,11 @@ function App({ start }) {
     if (!next) delete copy[i + ":" + j];
     change(grid.with(i, grid[i].with(j, next)), slot, copy);
   }
-  function lockValues(next) {
+  function lockValues(next, tag) {
     const copy = { ...map };
     if (Object.keys(next).length) copy[key] = next;
     else delete copy[key];
-    change(grid, slot, copy);
+    change(grid, slot, copy, length, velocities, tag);
   }
   function update(j, v) {
     if (locking && !active) return;
@@ -638,7 +753,7 @@ function App({ start }) {
       const next = { ...values };
       if (v === undefined) delete next[j];
       else next[j] = v;
-      lockValues(next);
+      lockValues(next, "lock:" + key + ":" + j);
       return;
     }
     const k = kit.with(voice, params.with(j, v));
@@ -661,7 +776,7 @@ function App({ start }) {
     P(0);
     L(false);
     A(false);
-    U(null);
+    remember(emptyHistory);
     E("");
     pick(0);
     R(1);
@@ -712,6 +827,7 @@ function App({ start }) {
             song={song}
             save={save}
             externalBpm={external ? externalTempo : null}
+            songView={mode === "song"}
           />
         </div>
       </Appearance>
@@ -734,6 +850,23 @@ function App({ start }) {
             </>
           )}
         </Button>
+        <div className="slots modes" role="group" aria-label="View">
+          {["pattern", "song"].map((x) => (
+            <button
+              key={x}
+              aria-pressed={x === mode}
+              className={running && playing.current === x ? "live" : ""}
+              title={
+                x === "song"
+                  ? "Arrange patterns into a song"
+                  : "Edit and play one pattern"
+              }
+              onClick={() => switchMode(x)}
+            >
+              {x === "song" ? "Song" : "Pattern"}
+            </button>
+          ))}
+        </div>
         {external ? (
           <div className="tempo readout">{externalTempo || "—"} BPM · MIDI</div>
         ) : (
@@ -829,281 +962,280 @@ function App({ start }) {
           </>
         )}
       </div>
-      <section className="seq">
-        <div className="bar">
-          <h2>
-            <Grid2x2 />
-            Sequencer
-          </h2>
-          <div className="slots">
-            {slots.map((x, i) => (
-              <button
-                key={x}
-                title={song.labels[i]}
-                aria-label={"Pattern " + x}
-                aria-pressed={i === slot}
-                onClick={() => switchSlot(i)}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
-          <div className="space" />
-          <Beats
-            page={view}
-            length={length}
-            slot={slots[slot]}
-            options={song.beatGen}
-            apply={(index, data, beatGen) => {
-              replace(index, data);
-              patch({ beatGen });
-            }}
-          />
-          <Button
-            size="sm"
-            variant={accent ? "primary" : "ghost"}
-            aria-pressed={accent}
-            onClick={() => A(!accent)}
-          >
-            <ChevronDown className="accentIcon" />
-            Accent
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Copy to next pattern"
-            title="Overwrite next pattern and switch to it"
-            onClick={() => change(grid, (slot + 1) % 4)}
-          >
-            <Copy />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Undo pattern edit"
-            title="Undo last pattern edit"
-            disabled={!undo}
-            onClick={() => {
-              change(
-                undo.old,
-                undo.index,
-                undo.map,
-                undo.length,
-                undo.velocities,
-              );
-              T(null);
-              U(null);
-            }}
-          >
-            <Undo2 />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              change(blank(), slot, {});
-              T(null);
-            }}
-          >
-            <Trash2 />
-            Clear
-          </Button>
-        </div>
-        <div className="sequenceName">
-          <label>
-            {slots[slot]}
-            <input
-              aria-label="Sequence name"
-              placeholder="Name this sequence"
-              maxLength={60}
-              value={song.labels[slot]}
-              onChange={(e) =>
-                patch({ labels: song.labels.with(slot, e.target.value) })
-              }
-            />
-          </label>
-          <div className="space" />
-          <Button
-            size="sm"
-            variant={showSample ? "secondary" : "outline"}
-            onClick={() => {
-              if (!sample.enabled)
-                updateSample({ enabled: true, ...pin(sample) });
-              show(!showSample);
-              L(false);
-              T(null);
-            }}
-          >
-            {sample.enabled
-              ? showSample
-                ? "Voice editor"
-                : "Break slicer"
-              : "+ Sample track"}
-          </Button>
-        </div>
-        <div className="pages">
-          <label>
-            Steps{" "}
-            <select
-              aria-label="Pattern length"
-              value={length}
-              onChange={(e) => change(grid, slot, map, +e.target.value)}
-            >
-              {[16, 32, 48, 64].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <Pages
-            {...{ view, length, cursor, clip }}
-            select={switchPage}
-            copy={(i) =>
-              setClip({
-                ...copyPage(grid, map, i, velocities),
-                from: slots[slot] + " " + (1 + i * 16) + "–" + (16 + i * 16),
-              })
-            }
-            paste={(i) => replace(i, clip)}
-            clear={(i) =>
-              replace(i, { rows: tracks.map(() => Array(16).fill(0)) })
-            }
-          />
-          {length > 16 && (
-            <Button
-              size="sm"
-              variant={follow ? "secondary" : "ghost"}
-              aria-pressed={follow}
-              onClick={() => {
-                P(view);
-                F(!follow);
-                T(null);
-                L(false);
-              }}
-            >
-              Follow
-            </Button>
-          )}
-          <div className="space" />
-          <span>
-            {inspect
-              ? "Tap a step for details"
-              : locking
-                ? active
-                  ? "Adjust the highlighted step below"
-                  : "Pick a step to edit"
-                : "Right-click or hold a step"}
-          </span>
-          <Button
-            size="sm"
-            aria-pressed={inspect}
-            onClick={() => {
-              inspecting(!inspect);
-              L(false);
-              T(null);
-            }}
-            variant={inspect ? "primary" : "ghost"}
-          >
-            <SlidersHorizontal />
-            Inspect
-          </Button>
-          <Button
-            variant={locking ? "primary" : "outline"}
-            size="sm"
-            aria-pressed={locking}
-            onClick={() => {
-              inspecting(false);
-              L(!locking);
-              T(null);
-              P(view);
-              F(false);
-            }}
-          >
-            <LockKeyhole />
-            {locking ? "Done" : "Locks"}
-          </Button>
-        </div>
-        <div className="scroll">
-          <div className="matrix">
-            <div className="row">
-              <small>VOICE</small>
-              {visible.map((j) => (
-                <output key={j} className={cursor === j ? "now" : ""}>
-                  {String(j + 1).padStart(2, "0")}
-                </output>
+      {mode === "song" && (
+        <Arrangement
+          song={song}
+          set={(arrangement) => commit({ arrangement }, { view: "song" })}
+          tools={<HistoryButtons history={history} travel={travel} />}
+          now={now}
+          bpm={externalTempo || bpm}
+          external={external}
+          playFrom={playFrom}
+          edit={(i) => {
+            switchSlot(i);
+            switchMode("pattern");
+          }}
+        />
+      )}
+      {mode === "pattern" && (
+        <section className="seq">
+          <div className="bar">
+            <h2>
+              <Grid2x2 />
+              Sequencer
+            </h2>
+            <div className="slots">
+              {slots.map((x, i) => (
+                <button
+                  key={x}
+                  title={song.labels[i]}
+                  aria-label={"Pattern " + x}
+                  aria-pressed={i === slot}
+                  onClick={() => switchSlot(i)}
+                >
+                  {x}
+                </button>
               ))}
             </div>
-            {(sample.enabled ? tracks : names).map((name, i) => (
-              <div
-                key={name}
-                className={
-                  "row " +
-                  ((showSample ? 7 : voice) === i ? "selected " : "") +
-                  (audible(i) ? "" : "muted")
+            <div className="space" />
+            <Beats
+              page={view}
+              length={length}
+              slot={slots[slot]}
+              options={song.beatGen}
+              apply={(index, data, beatGen) => {
+                replace(index, data);
+                patch({ beatGen });
+              }}
+            />
+            <Button
+              size="sm"
+              variant={accent ? "primary" : "ghost"}
+              aria-pressed={accent}
+              onClick={() => A(!accent)}
+            >
+              <ChevronDown className="accentIcon" />
+              Accent
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Copy to next pattern"
+              title="Overwrite next pattern and switch to it"
+              onClick={() => change(grid, (slot + 1) % 4)}
+            >
+              <Copy />
+            </Button>
+            <HistoryButtons history={history} travel={travel} />
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                change(blank(), slot, {});
+                T(null);
+              }}
+            >
+              <Trash2 />
+              Clear
+            </Button>
+          </div>
+          <div className="sequenceName">
+            <label>
+              {slots[slot]}
+              <input
+                aria-label="Sequence name"
+                placeholder="Name this sequence"
+                maxLength={60}
+                value={song.labels[slot]}
+                onChange={(e) =>
+                  patch({ labels: song.labels.with(slot, e.target.value) })
                 }
-                style={{ "--ink": colors[i] }}
+              />
+            </label>
+            <div className="space" />
+            <Button
+              size="sm"
+              variant={showSample ? "secondary" : "outline"}
+              onClick={() => {
+                if (!sample.enabled)
+                  updateSample({ enabled: true, ...pin(sample) });
+                show(!showSample);
+                L(false);
+                T(null);
+              }}
+            >
+              {sample.enabled
+                ? showSample
+                  ? "Voice editor"
+                  : "Break slicer"
+                : "+ Sample track"}
+            </Button>
+          </div>
+          <div className="pages">
+            <label>
+              Steps{" "}
+              <select
+                aria-label="Pattern length"
+                value={length}
+                onChange={(e) => change(grid, slot, map, +e.target.value)}
               >
-                <div className="track">
-                  <button
-                    className="name"
-                    aria-pressed={(showSample ? 7 : voice) === i}
-                    title="Select and audition"
-                    onClick={() => {
-                      if (i === 7) {
-                        show(true);
-                        L(false);
-                        T(null);
-                        listen(selected);
-                      } else preview(i);
-                    }}
-                  >
-                    <i />
-                    {name}
-                  </button>
-                  {[
-                    [mute, M, "Mute"],
-                    [solo, S, "Solo"],
-                  ].map(([arr, set, label]) => (
-                    <button
-                      key={label}
-                      aria-label={label + " " + name}
-                      aria-pressed={arr.includes(i)}
-                      onClick={() =>
-                        set(
-                          arr.includes(i)
-                            ? arr.filter((n) => n !== i)
-                            : [...arr, i],
-                        )
-                      }
-                    >
-                      {label[0]}
-                    </button>
-                  ))}
-                </div>
+                {[16, 32, 48, 64].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <Pages
+              {...{ view, length, cursor, clip }}
+              select={switchPage}
+              copy={(i) =>
+                setClip({
+                  ...copyPage(grid, map, i, velocities, retrigs),
+                  from: slots[slot] + " " + (1 + i * 16) + "–" + (16 + i * 16),
+                })
+              }
+              paste={(i) => replace(i, clip)}
+              clear={(i) =>
+                replace(i, { rows: tracks.map(() => Array(16).fill(0)) })
+              }
+            />
+            {length > 16 && (
+              <Button
+                size="sm"
+                variant={follow ? "secondary" : "ghost"}
+                aria-pressed={follow}
+                onClick={() => {
+                  P(view);
+                  F(!follow);
+                  T(null);
+                  L(false);
+                }}
+              >
+                Follow
+              </Button>
+            )}
+            <div className="space" />
+            <span>
+              {inspect
+                ? "Tap a step for details"
+                : locking
+                  ? active
+                    ? "Adjust the highlighted step below"
+                    : "Pick a step to edit"
+                  : "Right-click or hold a step"}
+            </span>
+            <Button
+              size="sm"
+              aria-pressed={inspect}
+              onClick={() => {
+                inspecting(!inspect);
+                L(false);
+                T(null);
+              }}
+              variant={inspect ? "primary" : "ghost"}
+            >
+              <SlidersHorizontal />
+              Inspect
+            </Button>
+            <Button
+              variant={locking ? "primary" : "outline"}
+              size="sm"
+              aria-pressed={locking}
+              onClick={() => {
+                inspecting(false);
+                L(!locking);
+                T(null);
+                P(view);
+                F(false);
+              }}
+            >
+              <LockKeyhole />
+              {locking ? "Done" : "Locks"}
+            </Button>
+          </div>
+          <div className="scroll">
+            <div className="matrix">
+              <div className="row">
+                <small>VOICE</small>
                 {visible.map((j) => (
-                  <Pad
-                    key={j}
-                    i={i}
-                    n={j}
-                    code={grid[i][j]}
-                    velocity={velocities[i + ":" + j]}
-                    locked={!!Object.keys(map[i + ":" + j] || {}).length}
-                    current={cursor === j}
-                    chosen={
-                      panel
-                        ? panel.i === i && panel.n === j
-                        : target === j && i === voice
-                    }
-                    inspect={inspect}
-                    open={openPanel}
-                    cuts={sample.cuts.length - 1}
-                    edit={(shift, alt) => edit(i, j, accent || shift, alt)}
-                  />
+                  <output key={j} className={cursor === j ? "now" : ""}>
+                    {String(j + 1).padStart(2, "0")}
+                  </output>
                 ))}
               </div>
-            ))}
+              {(sample.enabled ? tracks : names).map((name, i) => (
+                <div
+                  key={name}
+                  className={
+                    "row " +
+                    ((showSample ? 7 : voice) === i ? "selected " : "") +
+                    (audible(i) ? "" : "muted")
+                  }
+                  style={{ "--ink": colors[i] }}
+                >
+                  <div className="track">
+                    <button
+                      className="name"
+                      aria-pressed={(showSample ? 7 : voice) === i}
+                      title="Select and audition"
+                      onClick={() => {
+                        if (i === 7) {
+                          show(true);
+                          L(false);
+                          T(null);
+                          listen(selected);
+                        } else preview(i);
+                      }}
+                    >
+                      <i />
+                      {name}
+                    </button>
+                    {[
+                      [mute, M, "Mute"],
+                      [solo, S, "Solo"],
+                    ].map(([arr, set, label]) => (
+                      <button
+                        key={label}
+                        aria-label={label + " " + name}
+                        aria-pressed={arr.includes(i)}
+                        onClick={() =>
+                          set(
+                            arr.includes(i)
+                              ? arr.filter((n) => n !== i)
+                              : [...arr, i],
+                          )
+                        }
+                      >
+                        {label[0]}
+                      </button>
+                    ))}
+                  </div>
+                  {visible.map((j) => (
+                    <Pad
+                      key={j}
+                      i={i}
+                      n={j}
+                      code={grid[i][j]}
+                      velocity={velocities[i + ":" + j]}
+                      retrig={retrigAt(song, i, j)}
+                      locked={!!Object.keys(map[i + ":" + j] || {}).length}
+                      current={cursor === j}
+                      chosen={
+                        panel
+                          ? panel.i === i && panel.n === j
+                          : target === j && i === voice
+                      }
+                      inspect={inspect}
+                      open={openPanel}
+                      cuts={sample.cuts.length - 1}
+                      edit={(shift, alt) => edit(i, j, accent || shift, alt)}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       {panel && (
         <StepPanel
           key={panel.i + ":" + panel.n}
@@ -1142,10 +1274,28 @@ function App({ start }) {
               map,
               length,
               setVelocity(velocities, panel.i, panel.n, v),
-              panel.undoVelocity,
+              "velocity:" + panel.i + ":" + panel.n,
             );
-            if (!panel.undoVelocity)
-              openPanel({ ...panel, undoVelocity: true });
+          }}
+          setAccent={(on) => {
+            const { i, n } = panel;
+            change(grid.with(i, grid[i].with(n, on ? 2 : 1)));
+          }}
+          setRetrig={(retrig) => {
+            const { i, n } = panel,
+              code = grid[i][n];
+            change(
+              // The setting replaces the ×2 or ×4 of a painted slice.
+              i === 7
+                ? grid.with(7, grid[7].with(n, encode(sliceOf(code), 1)))
+                : grid,
+              slot,
+              map,
+              length,
+              velocities,
+              null,
+              setRetrig(retrigs, i, n, retrig),
+            );
           }}
           edit={() => {
             const { i, n } = panel;
@@ -1161,11 +1311,10 @@ function App({ start }) {
             if (id === undefined || !Object.keys(row).length) delete next[key];
             else next[key] = row;
             change(grid, slot, next);
-            openPanel({ ...panel, undoVelocity: false });
           }}
         />
       )}
-      {showSample && sample.enabled ? (
+      {mode === "song" ? null : showSample && sample.enabled ? (
         <Sampler
           s={sample}
           buffer={buffer}
@@ -1197,6 +1346,13 @@ function App({ start }) {
               length,
               Object.fromEntries(
                 Object.entries(velocities).filter(
+                  ([k]) =>
+                    !k.startsWith("7:") || Number(k.split(":")[1]) >= length,
+                ),
+              ),
+              null,
+              Object.fromEntries(
+                Object.entries(retrigs).filter(
                   ([k]) =>
                     !k.startsWith("7:") || Number(k.split(":")[1]) >= length,
                 ),

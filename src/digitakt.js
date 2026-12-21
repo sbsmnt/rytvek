@@ -7,7 +7,8 @@
 import { inflateSync, strToU8, zipSync } from "fflate";
 import blank from "./digitakt-blank.js";
 import { names } from "./engine.js";
-import { repeats, sliceOf } from "./generation.js";
+import { sliceOf } from "./generation.js";
+import { retrigAt } from "./retrig.js";
 import { sound, tracks, usedPatterns } from "./project.js";
 import { velocityAt } from "./velocity.js";
 
@@ -21,6 +22,9 @@ const SIZE = 0xdd9404,
 // Offsets within a pattern
 const TRACK = 0x4a0,
   LENGTH = 0x48c,
+  RETRIG_LENGTH = 0x280,
+  RETRIG_RATE = 0x300,
+  RETRIG_FADE = 0x380,
   NOTES = 0x4a04,
   LOCKS = 0x10a04,
   LOCK = 258,
@@ -30,6 +34,22 @@ const PRESETS = 0x3c,
   PRESET = 1109;
 const SAMPLE_PARAMETER = 36;
 const BLOCK = 32768;
+
+// Rates in the order the device lists them, as parts of a bar.
+const RATES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80];
+// Lengths count in finer units for short values: 14 is one step, 30 two, 46 four, 62 eight.
+export const lengthValue = (steps) => {
+  let value = 30,
+    from = 2,
+    unit = 1 / 8;
+  if (steps <= 2) return Math.round((steps - 1 / 8) * 16);
+  while (steps > from * 2) {
+    value += 16;
+    from *= 2;
+    unit *= 2;
+  }
+  return value + Math.round((steps - from) / unit);
+};
 
 const viewOf = (bytes) =>
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -148,7 +168,7 @@ function blankImage() {
 }
 
 // Lists the samples and the steps that play them. The first slots belong to the tracks, so a
-// track plays its own sound without a lock. Slices, retriggers and locked hits come after.
+// track plays its own sound without a lock. Slices and locked hits come after.
 export function plan(song, { sample = song.sample.enabled } = {}) {
   const samples = names.map((name, i) => ({
     i,
@@ -163,22 +183,16 @@ export function plan(song, { sample = song.sample.enabled } = {}) {
   const count = song.sample.cuts.length - 1;
   const slots = usedPatterns(song);
   if (sample) {
-    // Slices in the order of the break, plain hits before retriggers.
+    // Slices in the order of the break. The sequencer repeats them.
     const codes = slots.flatMap((slot) =>
       song.patterns[slot][7].slice(0, song.lengths[slot]).filter(Boolean),
     );
-    const hits = codes.map((c) => [repeats(c), sliceOf(c) % count]);
-    for (const [repeat, index] of hits.sort(
-      (a, b) => a[0] - b[0] || a[1] - b[1],
-    ))
-      use("7:" + index + "x" + repeat, {
+    const slices = codes.map((c) => sliceOf(c) % count);
+    for (const index of slices.sort((a, b) => a - b))
+      use("7:" + index, {
         i: 7,
         index,
-        repeat,
-        label:
-          "Slice-" +
-          String(index + 1).padStart(2, "0") +
-          (repeat > 1 ? "-x" + repeat : ""),
+        label: "Slice-" + String(index + 1).padStart(2, "0"),
       });
   }
   const patterns = song.patterns.map((grid, slot) => {
@@ -188,16 +202,18 @@ export function plan(song, { sample = song.sample.enabled } = {}) {
       for (let n = 0; n < song.lengths[slot]; n++) {
         const code = grid[i][n];
         if (!code) continue;
-        const velocity = velocityAt(part, i, n);
+        const velocity = velocityAt(part, i, n),
+          retrig = retrigAt(part, i, n);
         if (i === 7) {
-          const key = "7:" + (sliceOf(code) % count) + "x" + repeats(code);
-          steps.push({ i, n, velocity, sample: known.get(key) });
+          const key = "7:" + (sliceOf(code) % count);
+          steps.push({ i, n, velocity, retrig, sample: known.get(key) });
           continue;
         }
         const params = sound(part, i, n);
         steps.push({
           i,
           n,
+          retrig,
           // The engine plays plain hits at 0.48 and accents at 0.75.
           velocity: Math.max(
             1,
@@ -244,12 +260,24 @@ export function digitaktProject({ patterns }, { title, bpm, swing }) {
         KITS + p * KIT + PRESETS + t * PRESET + 12,
       );
     const rows = new Map();
-    steps.forEach(({ i, n, velocity, sample }, j) => {
+    steps.forEach(({ i, n, velocity, retrig, sample }, j) => {
+      const track = at + 4 + i * TRACK;
       // Every second step also carries the swing flag.
-      view.setUint16(at + 4 + i * TRACK + n * 2, n % 2 ? 0x391 : 0x381);
+      view.setUint16(
+        track + n * 2,
+        (n % 2 ? 0x391 : 0x381) | (retrig ? 0x8002 : 0),
+      );
+      let hold = 255;
+      if (retrig) {
+        // The trig lasts as long as its repeats.
+        hold = lengthValue(retrig.length);
+        image[track + RETRIG_LENGTH + n] = hold;
+        image[track + RETRIG_RATE + n] = RATES.indexOf(retrig.rate);
+        image[track + RETRIG_FADE + n] = 64 + retrig.fade;
+      }
       // Four voices per trig: track, step, note, velocity, length, microtiming.
       for (let v = 0; v < 4; v++)
-        image.set([i, n, 255, velocity, 255, 0], at + NOTES + j * 24 + v * 6);
+        image.set([i, n, 255, velocity, hold, 0], at + NOTES + j * 24 + v * 6);
       if (sample === i) return;
       if (!rows.has(i)) {
         const row = at + LOCKS + rows.size * LOCK;

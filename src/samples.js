@@ -60,6 +60,7 @@ export function playSlice(
     index = sliceOf(code) % (s.cuts.length - 1);
   const { rate, offset, duration: full } = sliceTiming(buffer, s, index, bpm);
   const repeat = repeats(code);
+  let hit;
   for (let r = 0; r < repeat; r++) {
     const at = time + (r * stepDuration) / repeat;
     const duration = Math.min(
@@ -78,9 +79,11 @@ export function playSlice(
     gain.gain.setValueAtTime(0.8 * gainScale, at + duration - fade);
     gain.gain.linearRampToValueAtTime(0, at + duration);
     source.connect(gain).connect(engine.channels[7]);
-    const hit = { source, gain, group: 7, time: at };
-    engine.hits.add(hit);
-    source.onended = () => engine.hits.delete(hit);
+    const h = { source, gain, group: 7, time: at };
+    engine.hits.add(h);
+    source.onended = () => engine.hits.delete(h);
     source.start(at, offset, duration * rate);
+    hit = h;
   }
+  return hit;
 }

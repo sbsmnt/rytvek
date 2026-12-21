@@ -942,3 +942,77 @@ header .settingsToggle {
   position: relative;
   z-index: 1;
 }
+
+.pad.rolling sup {
+  position: absolute;
+  top: auto;
+  right: 3px;
+  bottom: 3px;
+  font: 600 10px/1 var(--mono);
+}
+.pad.rolling.customVel sup {
+  bottom: 8px;
+}
+.stepToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 9%, #2b3346);
+  padding-top: 8px;
+}
+.stepToggle svg {
+  width: 14px;
+  height: 14px;
+  color: #b8c7dd;
+}
+.stepToggle i {
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #2a3550;
+}
+.stepToggle i:before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #9fb0cb;
+  transition: transform 0.12s;
+}
+.stepToggle[aria-checked="true"] i {
+  background: var(--tone);
+}
+.stepToggle[aria-checked="true"] i:before {
+  background: #071021;
+  transform: translateX(14px);
+}
+.stepToggle:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.retrig {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.retrig label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: #aec2da;
+}
+.retrig select {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #2f3a55;
+  border-radius: 6px;
+  background: #0e1526;
+  color: #eaf2ff;
+  font-size: 12px;
+}

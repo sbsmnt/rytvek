@@ -13,10 +13,8 @@ export const usedSlices = (song, slots = [song.slot]) => {
   ].sort((a, b) => a - b);
 };
 // Render through the sequencer's own slice player, so pitch, sync and fades match playback.
-// A retriggered slice fills one step.
-export async function renderSlice(buffer, s, index, bpm, repeat = 1) {
-  const duration =
-    repeat > 1 ? 15 / bpm : sliceTiming(buffer, s, index, bpm).duration;
+export async function renderSlice(buffer, s, index, bpm) {
+  const { duration } = sliceTiming(buffer, s, index, bpm);
   const ctx = new OfflineAudioContext(
     buffer.numberOfChannels,
     Math.max(96, Math.ceil(duration * rate)),
@@ -28,7 +26,7 @@ export async function renderSlice(buffer, s, index, bpm, repeat = 1) {
     channels: { 7: ctx.destination },
     fade: Engine.prototype.fade,
   };
-  playSlice(engine, buffer, s, encode(index, repeat), 0, bpm, duration);
+  playSlice(engine, buffer, s, encode(index, 1), 0, bpm, duration);
   const out = await ctx.startRendering();
   return Array.from({ length: out.numberOfChannels }, (_, i) =>
     out.getChannelData(i),

@@ -6,6 +6,7 @@ Everything the app does, in detail. For an overview and installation, see the [R
 - [Sequencer](#sequencer)
 - [Sound](#sound)
 - [Sample track and breaks](#sample-track-and-breaks)
+- [Song](#song)
 - [Projects and patterns](#projects-and-patterns)
 - [Audio export](#audio-export)
 - [MIDI synchronization](#midi-synchronization)
@@ -16,7 +17,8 @@ Everything the app does, in detail. For an overview and installation, see the [R
 - Click a voice name to hear it and bring up its controls. Keyboard keys 1–7 audition lanes. Space toggles transport outside text fields and keyboard-focused buttons.
 - Drag a dial vertically. Hold Shift for fine changes, use arrow keys for precise edits, or double-click to reset. Changes affect subsequent hits. The display shows the rendered hit. Both hats share all controls except decay and choke one another.
 - Click a step to toggle it. Shift-click or enable Accent to write louder hits. M mutes and S solos. On narrow screens swipe the grid horizontally.
-- A–D switch patterns immediately, subject to the 90 ms scheduling window. All four share one kit. Copy replaces the next slot (D wraps to A). Undo restores one pattern edit. Clear empties the current pattern.
+- A–D switch patterns immediately, subject to the 90 ms scheduling window. All four share one kit. Copy replaces the next slot (D wraps to A). Clear empties the current pattern.
+- Undo and Redo step through your last 100 edits, in the Pattern and Song views alike. Use the buttons, Cmd+Z and Shift+Cmd+Z on a Mac, or Ctrl+Z and Ctrl+Y. They cover steps, accents, velocities, retriggers, locks, pattern lengths and song blocks. One drag of a slider or knob counts as one edit. Undo opens the pattern or view where the edit was made. Tempo, voice sounds, mixer, names and slicer settings are not included, and loading a project clears the history.
 - Export → Project JSON downloads an editable Rytvek project. Import replaces the current project with a project file. Export before loading another. Browser storage is best effort, especially on file URLs. Mute and solo are saved.
 
 ## Sequencer
@@ -25,19 +27,21 @@ Everything the app does, in detail. For an overview and installation, see the [R
 
 Select 16, 32, 48 or 64 steps independently for each pattern. Select a page to edit it or enable Follow to track playback. Shortening a pattern preserves hidden steps. Clear removes the entire pattern including hidden steps, velocities and locks. Copy replaces the destination length, steps, velocities and locks.
 
-Choose Edit locks from the step menu, click Locks then pick a synth pad, or Alt-click a synth pad. Selecting an empty pad in lock editing mode creates a hit. Adjust any of the eight knobs, then press Done. Only edited parameters override the kit for that hit. The colored readouts show overrides. Preview the selected step with the headphones button. Double-click one dial to release its override or use Clear locks for that hit. Removing a hit deletes its locks and velocity. Undo operates on the last pattern change, including individual dial changes.
+Choose Edit locks from the step menu, click Locks then pick a synth pad, or Alt-click a synth pad. Selecting an empty pad in lock editing mode creates a hit. Adjust any of the eight knobs, then press Done. Only edited parameters override the kit for that hit. The colored readouts show overrides. Preview the selected step with the headphones button. Double-click one dial to release its override or use Clear locks for that hit. Removing a hit deletes its locks and velocity. Undo covers dial changes too.
 
 ### Step menu and velocity
 
 Right-click a pad, press and hold on touch, or use Shift+F10 on a focused pad. Alternatively, enable Inspect and tap a pad. Inspecting an empty step leaves it empty until you select Add hit or Add slice. Escape closes the menu.
 
 - Adjust Velocity from 1 to 127. The default 127 follows the voice at its full configured level. A value of 64 plays at about half that amplitude. Changes to voice Level, Level locks, modulation, accents and mixer gain still apply. Reset restores 127. The sample lane applies velocity to each retrigger.
+- Accent turns the louder hit on or off. The sample lane has no accent, so use Velocity there.
+- Retrigger repeats the hit. Rate sets the speed: 1/16 is one hit per step, 1/32 is two, and 1/12, 1/24 and 1/48 are triplets. Length sets how long it repeats, from half a step to 8 steps. Fade lowers the hits to half or to silence over that length, or brings them in from silence. The menu shows the number of hits, and so does the ×N on the pad. The next step on the same voice ends the repeats early, and the two hats share a voice. Slices painted with 2× or 4× show up here as 1/32 or 1/64 for one step.
 - Edited steps show a velocity bar. Synth steps also show the number. Sample steps keep their slice and repeat labels. Choose Audition to preview the hit.
 - A padlock marks steps with synth parameter locks. The menu shows the original voice value and the override for each lock. Remove one with its ×, or use Clear all to release the step’s locks without changing velocity. Choose Edit locks to adjust the values below the sequencer.
 
 ### Page editing
 
-Set Steps to 32 or higher. Right-click a page number or click its chevron and choose Copy steps. Open another page menu to paste. The clipboard captures all lanes including rests, accents, velocities and locks, even when switching pattern slots. Paste replaces exactly 16 steps. Clear steps removes only that page. Undo reverses the most recent grid operation. The separate Copy icon in the top toolbar still copies a full pattern to the next slot.
+Set Steps to 32 or higher. Right-click a page number or click its chevron and choose Copy steps. Open another page menu to paste. The clipboard captures all lanes including rests, accents, velocities, retriggers and locks, even when switching pattern slots. Paste replaces exactly 16 steps. Clear steps removes only that page. Undo reverses these operations. The separate Copy icon in the top toolbar still copies a full pattern to the next slot.
 
 ### Generate beat
 
@@ -73,6 +77,20 @@ Use Import to load [Cut04-Shatter.rytvek.json](../examples/Cut04-Shatter.rytvek.
 - Pick 1×, 2× or 4× and click sample steps to place that slice. Click the identical assignment again to erase. Open the step menu to audition the slice with its velocity or choose Pick slice to reuse it. Each trigger chokes the previous one. Repeat settings retrigger within the step. The synth locks and accents apply only to synth lanes.
 - Choose Breakcore, Jungle or Drum & bass. Adjust density, slice variation and retriggers. Generate chops uses the displayed seed and Regenerate advances it. The operation affects the current pattern’s visible length, across all pages. Undo restores the previous sample steps. Generating synth beats leaves the sample lane unchanged.
 
+## Song
+
+Choose Song beside Play to arrange patterns A–D in the order you want to hear them. Choose Pattern to go back to the sequencer.
+
+- Click A, B, C or D to add a block. It goes after the selected block, or at the end when nothing is selected. A song holds up to 64 blocks.
+- Use − and + on a block to play its pattern 1 to 16 times in a row.
+- Drag a block to move it. You can also select it and use Move earlier and Move later, or Shift with the left and right arrow keys. Duplicate and Remove act on the selected block, and Delete removes it.
+- Edit pattern opens the block's pattern in the sequencer. Blocks play the pattern itself, so an edit is heard everywhere that pattern is used.
+- Play in the Song view plays the song from the start. Play from here starts at the selected block. Loop starts the song again when it ends. With Loop off, playback stops after the last step.
+
+Play in the Pattern view repeats the pattern on screen. If you change view during playback, what was playing continues until you stop it, and the button for it stays underlined. All blocks share the project tempo, swing, kit and mixer. The song is saved with the project.
+
+When Rytvek follows a MIDI clock, the view open when Start or Continue arrives decides whether the pattern or the song plays. Song Position Pointer moves through the whole song.
+
 ## Projects and patterns
 
 To start from scratch, open Projects and choose New project. It clears the patterns, kit, mixer and sample track, sets 120 BPM without swing, and keeps your master volume. If the current project has changes, you can save it first, start without saving, or cancel.
@@ -83,7 +101,7 @@ Edit the name below A–D to rename the selected sequence. In Projects, set the 
 
 Browser saves use IndexedDB on the current origin. For reliable folder access use Chrome or Edge on localhost or HTTPS. Choose folder requests read/write permission. Rytvek remembers the folder and reads it again each time you open Projects. After a restart the browser may ask for permission again, and Chrome can allow it on every visit. Choose Browser to go back to browser storage. In browsers without folder access, Choose folder lists the files once, read-only, and is not remembered. Import and Export work with individual JSON files. Use the browser’s download prompt to choose an export location. Copy backups before moving the app, changing browsers or clearing site data.
 
-A project includes all four pattern names and grids, lengths, swing, tempo, master gain, kit, locks, velocities, mixer levels, mute/solo, modulation, Follow, applied generator settings and sample configuration. Custom audio is embedded. Samples built in from src/audio are stored by file name, so a project that uses one needs a build that includes it. Otherwise the break slicer names the missing file and asks for another. Playback, MIDI device connections, edit modes, clipboard, and selected slice are session controls.
+A project includes the song, all four pattern names and grids, lengths, swing, tempo, master gain, kit, locks, velocities, mixer levels, mute/solo, modulation, Follow, applied generator settings and sample configuration. Custom audio is embedded. Samples built in from src/audio are stored by file name, so a project that uses one needs a build that includes it. Otherwise the break slicer names the missing file and asks for another. Playback, MIDI device connections, edit modes, clipboard, and selected slice are session controls.
 
 ## Audio export
 
@@ -110,13 +128,13 @@ Export → Digitakt II downloads a ZIP with a project file (.dt2prj), a folder o
 
 The device identifies samples by a hash that only it can compute, so Rytvek cannot place them in the project itself. Instead, the tracks point at numbered slots, and loading the whole folder into the empty project fills those slots in order from A001.
 
-Patterns A–D become A01–A04, with their names, lengths, steps, tempo and swing. Tracks 1–7 are the drum voices and track 8 is the sample track. Each slice, retrigger and parameter-locked hit is rendered as its own sample and placed with a sample lock. Velocity and accents become trig velocity, so their exact loudness depends on the velocity curve of the Digitakt II. Mixer levels are baked into the samples. Mute, solo and master volume are left out. Modulation is rendered from phase zero, and the two hats no longer choke each other because they are on separate tracks.
+Patterns A–D become A01–A04, with their names, lengths, steps, tempo and swing. Tracks 1–7 are the drum voices and track 8 is the sample track. Each slice and parameter-locked hit is rendered as its own sample and placed with a sample lock. Retriggers become retrigs on their trigs with the same rate, length and velocity fade, so you can change them on the RETRIG PARAMETERS page of the device. Velocity and accents become trig velocity, so their exact loudness depends on the velocity curve of the Digitakt II. Mixer levels are baked into the samples. Mute, solo and master volume are left out. Modulation is rendered from phase zero, and the two hats no longer choke each other because they are on separate tracks.
 
 The project format is unofficial. It was checked against project backups from OS 1.15B.
 
 ### Export patterns as WAV
 
-Open Export → Pattern WAV. Patterns selects the active pattern or all of them. All patterns renders one file that plays A, B, C and D in order and skips any that are empty. Each pattern is rendered in stereo, including audible sample chops, swing, modulation, accents, per-step velocities, locks, mixer and master processing. Solo a track before opening Export to isolate it. Rendering uses the project BPM or the last measured external tempo at dialog opening. It uses a reproducible modulation start point, so free-running LFOs may differ from live playback. No external hardware audio is captured.
+Open Export → Pattern WAV. Patterns selects the active pattern, all of them or the song. All patterns renders one file that plays A, B, C and D in order and skips any that are empty. Song follows the blocks and repeats of the Song view, for up to 10 minutes, and turns the release option on so the last hits can ring out. Each pattern is rendered in stereo, including audible sample chops, swing, modulation, accents, per-step velocities, locks, mixer and master processing. Solo a track before opening Export to isolate it. Rendering uses the project BPM or the last measured external tempo at dialog opening. It uses a reproducible modulation start point, so free-running LFOs may differ from live playback. No external hardware audio is captured.
 
 The default mode first renders the pattern that comes before the loop point for carry-over, compensates for compressor delay, and exports one cycle rounded to the closest 48 kHz frame. The final 64 frames are smoothed at the loop boundary. The release option starts from silence and keeps up to three extra seconds. Long samples can be cut at that limit. The export only reduces the mix gain if the peak would exceed full scale. Use Download WAV and audition the result in the dialog.
 

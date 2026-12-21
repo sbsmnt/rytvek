@@ -167,3 +167,19 @@
     padding-inline: 7px;
   }
 }
+
+.songOrder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 14px 0;
+}
+.songOrder span {
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--primary) 10%, #111316);
+  font: 500 13px "IBM Plex Mono";
+}
+.songOrder small {
+  margin-left: 4px;
+}

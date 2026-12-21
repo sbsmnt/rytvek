@@ -24,7 +24,8 @@ already point at those slots, so load the whole folder in one go, before any oth
 If a track plays the wrong sound, check that 001 is in slot A001.
 
 Patterns A to D are A01 to A04. Tracks 1 to 7 are the drum voices and track 8 is the
-sample track. Slices, retriggers and hits with parameter locks use sample locks.
+sample track. Slices and hits with parameter locks use sample locks. Retriggers are retrigs
+on their trigs, so you can edit them on the RETRIG PARAMETERS page.
 
 This is an unofficial format, not made or approved by Elektron. Back up your projects
 in Transfer first.
@@ -45,7 +46,7 @@ export async function exportDigitakt(
   for (const [n, item] of samples.entries()) {
     rendered.push(
       item.i === 7
-        ? await renderSlice(buffer, song.sample, item.index, bpm, item.repeat)
+        ? await renderSlice(buffer, song.sample, item.index, bpm)
         : [shot(song, { ...item, step: 0 }, bpm)],
     );
     if (n % 8 === 0) {

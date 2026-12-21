@@ -28,6 +28,7 @@ To chop a break, click **+ Sample track**, then **Upload a sample** and choose a
 | Control                    | Action                       |
 | -------------------------- | ---------------------------- |
 | `Space`                    | Play or stop                 |
+| `Cmd`/`Ctrl` + `Z`         | Undo, or redo with `Shift`   |
 | `1`–`7`                    | Audition a voice             |
 | `Shift`-click a step       | Write an accented hit        |
 | Right-click or hold a step | Velocity, locks and audition |
@@ -40,7 +41,9 @@ To chop a break, click **+ Sample track**, then **Upload a sample** and choose a
 **Sequencing**
 
 - Four patterns per project, each 16, 32, 48 or 64 steps long
-- Velocity, accents and parameter locks on individual steps
+- Song view that chains patterns in any order, with repeats
+- Velocity, accents, retriggers and parameter locks on individual steps
+- Undo and redo for steps, patterns and the song
 - A beat generator with Breakcore, IDM, Drum & bass, Techno, EBM and Industrial styles
 
 **Sound**
@@ -58,7 +61,7 @@ To chop a break, click **+ Sample track**, then **Upload a sample** and choose a
 
 **Export and sync**
 
-- Stereo WAV export of one pattern or all four in sequence, as a loop or with its release tail
+- Stereo WAV export of one pattern, all four in sequence or the whole song, as a loop or with its release tail
 - Digitakt II projects with your patterns, plus the samples to load into them
 - One-shot WAV kits for samplers, including slices from the sample track, with steps for Digitakt II and Tonverk in the guide
 - Editable JSON projects, plus a project list saved in the browser or a folder
@@ -107,7 +110,7 @@ Rytvek is an unofficial, independent project. It is not affiliated with or appro
 - `dsp/voice.c` adapts `calcFmSineBlock` from `Oscillator.c`, `DecayEg_calcSlopeValue` from `Decay.c`, `distortion.c`, and the alternate two-pole filter branch from `ResonantFilter.c`.
 - The voices follow the firmware topology: three pitch-swept drum oscillators with FM, noise plus pitched snare, and dual-modulator cymbal and hats.
 - Web Audio plays cached floating-point hits with synthesized clicks and simplified modulation. A JavaScript scheduler handles playback.
-- Hardware preset compatibility, the full modulation matrix, master FX and song mode are not included. Existing kits may sound different.
+- Hardware preset compatibility, the full modulation matrix, master FX and the original song mode are not included. Existing kits may sound different.
 
 </details>
 

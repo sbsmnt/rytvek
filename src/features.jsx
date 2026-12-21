@@ -13,6 +13,8 @@ import {
   Dices,
   RefreshCw,
   AudioWaveform,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -22,6 +24,26 @@ import { names, colors, specs } from "./engine";
 import { divisions } from "./mod";
 import { styles, generate } from "./beats";
 const label = (i) => 1 + i * 16 + "–" + (16 + i * 16);
+const mac = /Mac|iP/.test(navigator.platform);
+export function HistoryButtons({ history, travel }) {
+  return [
+    ["undo", "Undo", Undo2, history.past, mac ? "⌘Z" : "Ctrl+Z"],
+    ["redo", "Redo", Redo2, history.future, mac ? "⇧⌘Z" : "Ctrl+Y"],
+  ].map(([direction, label, Icon, list, keys]) => (
+    <Button
+      key={direction}
+      size="sm"
+      variant="ghost"
+      aria-label={label}
+      title={label + " · " + keys}
+      disabled={!list.length}
+      onClick={() => travel(direction)}
+    >
+      <Icon />
+      {direction === "undo" && <span className="triggerText">{label}</span>}
+    </Button>
+  ));
+}
 export function Pages({
   view,
   length,

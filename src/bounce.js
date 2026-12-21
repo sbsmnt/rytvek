@@ -28,6 +28,7 @@ export async function bounce(
     tail = false,
     // Patterns to play, one after another.
     slots = [song.slot],
+    name,
     progress = () => {},
   } = {},
 ) {
@@ -45,7 +46,9 @@ export async function bounce(
   // For a loop render the pattern before the downbeat to carry its releases across.
   // A one-pass bounce starts from silence and allows up to 3 seconds of release.
   const lead = tail ? 0 : song.lengths[slots.at(-1)];
-  const pre = Math.round(((lead * 15) / bpm) * rate);
+  // The browser's compressor starts closed and opens within half a second. Without a second of
+  // silence first, a one-pass bounce would lose most of its opening hit.
+  const pre = tail ? rate : Math.round(((lead * 15) / bpm) * rate);
   const parts = slots.map((slot, i) => ({
     slot,
     origin: slots.slice(0, i).reduce((sum, s) => sum + song.lengths[s], 0),
@@ -58,9 +61,12 @@ export async function bounce(
   );
   const engine = new Engine();
   engine.connect(c, song.levels, song.volume);
-  for (const { slot, origin } of parts) {
+  // Work through the song a bar at a time while it renders. Loading every hit up front makes
+  // the time grow with the square of the length.
+  const placed = new Set();
+  function bar({ slot, origin }, from) {
     const part = { ...song, slot };
-    for (let step = 0; step < song.lengths[slot]; step++) {
+    for (let step = from; step < from + 16; step++) {
       const phase =
         ((origin + step + (step % 2 ? song.swing / 100 : 0)) * 15) / bpm;
       scheduleStep(
@@ -74,13 +80,42 @@ export async function bounce(
         phase,
         origin,
       );
-      if ((step + 1) % 16 === 0) {
-        progress(origin + step + 1 + lead, length + lead);
-        await new Promise((r) => setTimeout(r, 0));
-      }
     }
+    for (const hit of engine.hits) {
+      placed.add(hit);
+      // Choked hits need no more attention.
+      if (hit.ended) engine.hits.delete(hit);
+    }
+    progress(origin + from + 16 + lead, length + lead);
   }
+  function drop(time) {
+    for (const hit of placed)
+      if (hit.end < time) {
+        hit.gain.disconnect();
+        placed.delete(hit);
+      }
+  }
+  let failure;
+  for (const part of parts)
+    for (let from = 0; from < song.lengths[part.slot]; from += 16) {
+      const time = pre / rate + ((part.origin + from) * 15) / bpm - 0.1;
+      // Firefox cannot pause an offline render, so it loads everything first.
+      if (time <= 0 || !c.suspend) {
+        bar(part, from);
+        await new Promise((r) => setTimeout(r, 0));
+      } else
+        c.suspend(time).then(() => {
+          try {
+            drop(time);
+            bar(part, from);
+          } catch (e) {
+            failure ??= e;
+          }
+          c.resume();
+        });
+    }
   const result = await c.startRendering();
+  if (failure) throw failure;
   const channels = [0, 1].map((i) =>
     result.getChannelData(i).subarray(pre + delay),
   );
@@ -119,11 +154,12 @@ export async function bounce(
   const filename =
     safeName(song.title) +
     "-" +
-    letters +
-    "-" +
-    (slots.length > 1
-      ? "Sequence"
-      : safeName(song.labels[slots[0]], "Pattern")) +
+    (name ??
+      letters +
+        "-" +
+        (slots.length > 1
+          ? "Sequence"
+          : safeName(song.labels[slots[0]], "Pattern"))) +
     "-" +
     bpm +
     "bpm-" +
