@@ -14,12 +14,24 @@ export function scheduleStep(
   bpm,
   swing,
   phaseTime = time,
+  origin = 0,
 ) {
   const n =
     ((step % s.lengths[s.slot]) + s.lengths[s.slot]) % s.lengths[s.slot];
   s.patterns[s.slot].forEach((row, i) => {
     if (!row[n] || !isAudible(s, i)) return;
-    triggerStep(engine, s, buffer, i, step, time, bpm, swing, phaseTime);
+    triggerStep(
+      engine,
+      s,
+      buffer,
+      i,
+      step,
+      time,
+      bpm,
+      swing,
+      phaseTime,
+      origin,
+    );
   });
   return n;
 }
@@ -34,6 +46,8 @@ export function triggerStep(
   bpm,
   swing,
   phaseTime = time,
+  // Steps played before this pattern, so synced modulation runs on through a sequence.
+  origin = 0,
 ) {
   const length = s.lengths[s.slot],
     n = ((step % length) + length) % length;
@@ -63,7 +77,7 @@ export function triggerStep(
       mods: s.mods[Math.min(i, 5)],
       time: phaseTime,
       bpm,
-      beat: (step + (n % 2 ? swing / 100 : 0)) / 4,
+      beat: (origin + step + (n % 2 ? swing / 100 : 0)) / 4,
     },
     scale,
   );

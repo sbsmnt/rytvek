@@ -58,9 +58,10 @@ To chop a break, click **+ Sample track**, then **Upload a sample** and choose a
 
 **Export and sync**
 
-- Stereo WAV export of the active pattern, as a loop or with its release tail
+- Stereo WAV export of one pattern or all four in sequence, as a loop or with its release tail
+- Digitakt II projects with your patterns, plus the samples to load into them
 - One-shot WAV kits for samplers, including slices from the sample track, with steps for Digitakt II and Tonverk in the guide
-- Editable JSON projects, plus snapshots saved in the browser or a folder
+- Editable JSON projects, plus a project list saved in the browser or a folder
 - MIDI clock and transport sync, as leader or follower
 
 The [guide](docs/GUIDE.md) covers each of these in detail.
@@ -117,6 +118,10 @@ This repository contains no audio samples. Without any, the break slicer asks yo
 To build samples into the app, put them in `src/audio` and run `npm run build` again. Every WAV, MP3, OGG, FLAC, M4A or AAC file there appears in the sample list. Each file adds about a third more than its own size to `dist/index.html`, so keep them short.
 
 Git ignores `src/audio` and `dist`. A build embeds your samples, so do not publish its `dist/index.html` unless you have permission to distribute them. The example projects were made with three KAB1 Amen break recordings, which are not covered by the software license.
+
+### Digitakt II projects
+
+The project writer in `src/digitakt.js` follows public format research from [dt_song_mgmt](https://github.com/zhelnov/dt_song_mgmt) and [Elektron Project Companion](https://github.com/Claptom-music/elektron-project-companion). `src/digitakt-blank.js` holds the default records of an empty project. Digitakt is a trademark of Elektron, which has not approved this project.
 
 ### Interface and libraries
 

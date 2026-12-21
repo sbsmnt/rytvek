@@ -902,3 +902,26 @@ header .settingsToggle {
 .library .titlePicker {
   flex: 1 1 320px;
 }
+
+.deleteProject {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: #9aa6ba;
+}
+.deleteProject:hover:not(:disabled) {
+  color: #ff7297;
+  background: color-mix(in srgb, #ff7297 14%, transparent);
+}
+.deleteProject:focus-visible {
+  outline: 2px solid #fff;
+}
+.deleteProject:disabled {
+  opacity: 0.4;
+}
+.deleteProject svg {
+  width: 15px;
+  height: 15px;
+}

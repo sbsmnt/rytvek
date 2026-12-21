@@ -137,6 +137,14 @@ export const blankProject = () => ({
   swing: 0,
   patterns: Array.from({ length: 4 }, blank),
 });
+// Patterns that hold any step, in order. Empty ones are left out of a full export.
+export const usedPatterns = (song) =>
+  song.patterns.flatMap((grid, slot) => {
+    const lanes = song.sample.enabled ? grid : grid.slice(0, 7);
+    return lanes.some((row) => row.slice(0, song.lengths[slot]).some(Boolean))
+      ? [slot]
+      : [];
+  });
 export function sound(s, i, n) {
   const values = s.locks[s.slot][i + ":" + n];
   return values ? s.kit[i].map((v, j) => values[j] ?? v) : s.kit[i];

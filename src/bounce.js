@@ -22,21 +22,35 @@ async function measureDelay() {
 
 export async function bounce(
   song,
-  { bits = 16, bpm = song.bpm, tail = false, progress = () => {} } = {},
+  {
+    bits = 16,
+    bpm = song.bpm,
+    tail = false,
+    // Patterns to play, one after another.
+    slots = [song.slot],
+    progress = () => {},
+  } = {},
 ) {
-  const length = song.lengths[song.slot],
-    seq = song.patterns[song.slot];
+  const length = slots.reduce((sum, slot) => sum + song.lengths[slot], 0);
   const hasSample =
     song.sample.enabled &&
     isAudible(song, 7) &&
-    seq[7].slice(0, length).some(Boolean);
+    slots.some((slot) =>
+      song.patterns[slot][7].slice(0, song.lengths[slot]).some(Boolean),
+    );
   const buffer = hasSample ? await decode(song.sample) : null;
   const delay = await (latency ??= measureDelay());
   const duration = (length * 15) / bpm,
     frames = Math.round(duration * rate);
-  // For a loop render the preceding cycle to carry releases across the downbeat.
+  // For a loop render the pattern before the downbeat to carry its releases across.
   // A one-pass bounce starts from silence and allows up to 3 seconds of release.
-  const pre = tail ? 0 : frames;
+  const lead = tail ? 0 : song.lengths[slots.at(-1)];
+  const pre = Math.round(((lead * 15) / bpm) * rate);
+  const parts = slots.map((slot, i) => ({
+    slot,
+    origin: slots.slice(0, i).reduce((sum, s) => sum + song.lengths[s], 0),
+  }));
+  if (lead) parts.unshift({ slot: slots.at(-1), origin: -lead });
   const c = new OfflineAudioContext(
     2,
     pre + frames + delay + (tail ? rate * 3 : 0),
@@ -44,22 +58,26 @@ export async function bounce(
   );
   const engine = new Engine();
   engine.connect(c, song.levels, song.volume);
-  for (let step = tail ? 0 : -length; step < length; step++) {
-    const phase =
-      ((step + (Math.abs(step) % 2 ? song.swing / 100 : 0)) * 15) / bpm;
-    scheduleStep(
-      engine,
-      song,
-      buffer,
-      step,
-      Math.max(0, pre / rate + phase),
-      bpm,
-      song.swing,
-      phase,
-    );
-    if ((step + 1) % 16 === 0) {
-      progress(step + 1 + (tail ? 0 : length), length * (tail ? 1 : 2));
-      await new Promise((r) => setTimeout(r, 0));
+  for (const { slot, origin } of parts) {
+    const part = { ...song, slot };
+    for (let step = 0; step < song.lengths[slot]; step++) {
+      const phase =
+        ((origin + step + (step % 2 ? song.swing / 100 : 0)) * 15) / bpm;
+      scheduleStep(
+        engine,
+        part,
+        buffer,
+        step,
+        Math.max(0, pre / rate + phase),
+        bpm,
+        song.swing,
+        phase,
+        origin,
+      );
+      if ((step + 1) % 16 === 0) {
+        progress(origin + step + 1 + lead, length + lead);
+        await new Promise((r) => setTimeout(r, 0));
+      }
     }
   }
   const result = await c.startRendering();
@@ -94,16 +112,18 @@ export async function bounce(
   const pk = peak(channels);
   if (pk < 1 / 32768)
     throw Error(
-      "The pattern is silent. Check its steps, mute, solo and master level.",
+      (slots.length > 1 ? "These patterns are" : "The pattern is") +
+        " silent. Check the steps, mute, solo and master level.",
     );
-  const title = safeName(song.title),
-    pattern = safeName(song.labels[song.slot], "Pattern");
+  const letters = slots.map((slot) => "ABCD"[slot]).join("");
   const filename =
-    title +
+    safeName(song.title) +
     "-" +
-    "ABCD"[song.slot] +
+    letters +
     "-" +
-    pattern +
+    (slots.length > 1
+      ? "Sequence"
+      : safeName(song.labels[slots[0]], "Pattern")) +
     "-" +
     bpm +
     "bpm-" +

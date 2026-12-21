@@ -75,11 +75,11 @@ Use Open to load [Cut04-Shatter.rytvek.json](../examples/Cut04-Shatter.rytvek.js
 
 ## Projects and patterns
 
-To start from scratch, open Projects and choose New project. It clears the patterns, kit, mixer and sample track, sets 120 BPM without swing, and keeps your master volume. If the current project has changes, you can save a snapshot first, start without saving, or cancel.
+To start from scratch, open Projects and choose New project. It clears the patterns, kit, mixer and sample track, sets 120 BPM without swing, and keeps your master volume. If the current project has changes, you can save it first, start without saving, or cancel.
 
-In Projects, click Random beside the project name to generate an abstract title. Click again to reroll, edit the result directly, or restore one of the last five names from Recent while the dialog is open. The title updates the working project immediately. Save snapshot preserves it as a new version. Pattern names and existing snapshots stay unchanged.
+In Projects, click Random beside the project name to generate an abstract title. Click again to reroll, edit the result directly, or restore one of the last five names from Recent while the dialog is open. The title updates the working project immediately. Pattern names and saved projects stay unchanged.
 
-Edit the name below A–D to rename the selected sequence. In Projects, set the project name and choose Browser or Choose folder. Save snapshot creates another version. Each card shows a miniature seven- or eight-track grid. Search by project or pattern name. Switch the card’s A–D buttons to preview each sequence and choose Load to open the project on that pattern. Save current work before loading.
+Edit the name below A–D to rename the selected sequence. In Projects, set the project name and choose Browser or Choose folder. Save project adds it to the list. If a project with the same name is already there, the button reads Update project and replaces that version, so give a different name to anything you want to keep separately. The bin on a card deletes that project after you confirm. In a folder, this removes its file. Deleting cannot be undone, and it leaves the session you are working on open. Each card shows a miniature seven- or eight-track grid. Search by project or pattern name. Switch the card’s A–D buttons to preview each sequence and choose Load to open the project on that pattern. Save current work before loading.
 
 Browser saves use IndexedDB on the current origin. For reliable folder access use Chrome or Edge on localhost or HTTPS. Choose folder requests read/write permission. Reselect the folder after reopening the app. Read folder or the fallback folder input can list files without write access. Open and Export work with individual JSON files. Use the browser’s download prompt to choose an export location. Copy backups before moving the app, changing browsers or clearing site data.
 
@@ -87,23 +87,38 @@ A project includes all four pattern names and grids, lengths, swing, tempo, mast
 
 ## Audio export
 
-The header Export button opens two audio options. Project JSON is still available at the bottom. All rendering runs locally. No MIDI connection is required. Project files now include velocity data.
+The header Export button opens three options: Sample pack, Pattern WAV and Digitakt II. Project JSON is still available at the bottom. All rendering runs locally. No MIDI connection is required. Project files now include velocity data.
 
 ### Reuse a kit on Elektron hardware
 
-1. Open Export → Sample pack. Choose the voices to include. Both hats have their own one-shot. If the sample track has audio, you can add Sample too. Export all slices, only the slices used in the active pattern, or the full sample as one file.
+1. Open Export → Sample pack. Choose the voices to include. Both hats have their own one-shot. If the sample track has audio, you can add Sample too. Export all slices, only the slices used in the chosen patterns, or the full sample as one file.
 2. Use 48 kHz, 16-bit PCM for a single pack that works on both devices. A 24-bit option is available for Tonverk. Each drum voice WAV contains one isolated mono hit with the voice parameters, envelopes and LFOs baked in. Sample files include the sample pitch and tempo sync, and stay stereo if the source is stereo. Base hits start at phase zero. These one-shots are independent of step velocity, accents, mixer, mute, solo, master and other voices.
-3. Peak normalization brings each non-silent hit to −1 dBFS. Slices share one gain, set by the loudest slice, so the break keeps its balance. Turn normalization off to preserve the voice Level settings. Silent files are skipped and listed. To include distinct locked settings from the active pattern, enable the locks option. Duplicate parameter sets are collapsed. A suffix such as A05 identifies the first occurrence and its modulation phase.
-4. Download the ZIP, extract it, then transfer the WAVs. Digitakt II uses Elektron Transfer. For Tonverk, copy the folder of WAVs into USER/SAMPLES on the SD card. These are ordinary audio samples. Sequence data, native presets, assignments and modulation controls stay in Rytvek.
+3. Peak normalization brings each non-silent hit to −1 dBFS. Slices share one gain, set by the loudest slice, so the break keeps its balance. Turn normalization off to preserve the voice Level settings. Silent files are skipped and listed. To include distinct locked settings, enable the locks option. Patterns sets whether slices and locks come from the active pattern or from all of them. Duplicate parameter sets are collapsed. A suffix such as A05 identifies the first occurrence and its modulation phase.
+4. Download the ZIP, extract it, then transfer the WAVs. Digitakt II uses Elektron Transfer. For Tonverk, copy the folder of WAVs into USER/SAMPLES on the SD card. These are ordinary audio samples. Sequence data, native presets, assignments and modulation controls stay in Rytvek. To take the patterns to a Digitakt II as well, see [Digitakt II project](#digitakt-ii-project).
 5. The Sound generator also has a shortcut to save the previewed voice or entire preview kit before applying it. This uses the shared 16-bit format, normalization and project BPM.
 
 See the [Digitakt II manual, section 13.6.7](https://www.elektron.se/media/2026/10/Digitakt-2-User-Manual_ENG_OS1.17_260930.pdf#page=73) and [Tonverk manual, sections 5 and 16](https://www.elektron.se/media/2026/11/Tonverk-User-Manual_ENG_OS1.5.0_261125.pdf#page=78).
 
-### Export the active pattern
+### Digitakt II project
 
-Select A–D and open Export → Pattern WAV. The full pattern is rendered in stereo, including audible sample chops, swing, modulation, accents, per-step velocities, locks, mixer and master processing. Solo a track before opening Export to isolate it. Rendering uses the project BPM or the last measured external tempo at dialog opening. It uses a reproducible modulation start point, so free-running LFOs may differ from live playback. No external hardware audio is captured.
+Export → Digitakt II downloads a ZIP with a project file (.dt2prj), a folder of numbered samples and a READ ME with these steps:
 
-The default mode renders a preceding cycle for carry-over, compensates for compressor delay, and exports one cycle rounded to the closest 48 kHz frame. The final 64 frames are smoothed at the loop boundary. The release option starts from silence and keeps up to three extra seconds. Long samples can be cut at that limit. The export only reduces the mix gain if the peak would exceed full scale. Use Download WAV and audition the result in the dialog.
+1. In Elektron Transfer, import the .dt2prj into an empty project slot. Back up your projects first, since importing replaces whatever is in the slot you choose.
+2. Drop the sample folder into INCOMING on the device.
+3. On the Digitakt II, load the project. Press FUNC + SAMPLING, choose +DRIVE and open the folder.
+4. Press RIGHT and choose SELECT ALL. Press RIGHT again and choose LOAD TO PROJECT, then save the project.
+
+The device identifies samples by a hash that only it can compute, so Rytvek cannot place them in the project itself. Instead, the tracks point at numbered slots, and loading the whole folder into the empty project fills those slots in order from A001.
+
+Patterns A–D become A01–A04, with their names, lengths, steps, tempo and swing. Tracks 1–7 are the drum voices and track 8 is the sample track. Each slice, retrigger and parameter-locked hit is rendered as its own sample and placed with a sample lock. Velocity and accents become trig velocity, so their exact loudness depends on the velocity curve of the Digitakt II. Mixer levels are baked into the samples. Mute, solo and master volume are left out. Modulation is rendered from phase zero, and the two hats no longer choke each other because they are on separate tracks.
+
+The project format is unofficial. It was checked against project backups from OS 1.15B.
+
+### Export patterns as WAV
+
+Open Export → Pattern WAV. Patterns selects the active pattern or all of them. All patterns renders one file that plays A, B, C and D in order and skips any that are empty. Each pattern is rendered in stereo, including audible sample chops, swing, modulation, accents, per-step velocities, locks, mixer and master processing. Solo a track before opening Export to isolate it. Rendering uses the project BPM or the last measured external tempo at dialog opening. It uses a reproducible modulation start point, so free-running LFOs may differ from live playback. No external hardware audio is captured.
+
+The default mode first renders the pattern that comes before the loop point for carry-over, compensates for compressor delay, and exports one cycle rounded to the closest 48 kHz frame. The final 64 frames are smoothed at the loop boundary. The release option starts from silence and keeps up to three extra seconds. Long samples can be cut at that limit. The export only reduces the mix gain if the peak would exceed full scale. Use Download WAV and audition the result in the dialog.
 
 ## MIDI synchronization
 

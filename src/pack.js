@@ -4,24 +4,22 @@ import { names, render } from "./engine.js";
 import { sound } from "./project.js";
 
 export const voices = names.map((_, i) => i);
-export function inventory(song, selected, locks) {
+export function inventory(song, selected, locks, slots = [song.slot]) {
   const items = [];
   for (const i of selected) {
     const params = song.kit[i];
     items.push({ i, params, step: 0 });
     if (!locks) continue;
     const seen = new Set([params.join()]);
-    for (let j = 0; j < song.lengths[song.slot]; j++) {
-      if (
-        !song.patterns[song.slot][i][j] ||
-        !song.locks[song.slot][i + ":" + j]
-      )
-        continue;
-      const changed = sound(song, i, j);
-      if (seen.has(changed.join())) continue;
-      seen.add(changed.join());
-      items.push({ i, params: changed, step: j + 1 });
-    }
+    for (const slot of slots)
+      for (let j = 0; j < song.lengths[slot]; j++) {
+        if (!song.patterns[slot][i][j] || !song.locks[slot][i + ":" + j])
+          continue;
+        const changed = sound({ ...song, slot }, i, j);
+        if (seen.has(changed.join())) continue;
+        seen.add(changed.join());
+        items.push({ i, params: changed, step: j + 1, slot });
+      }
   }
   return items;
 }
@@ -47,22 +45,23 @@ export async function makePack(
     normalize = true,
     bits = 16,
     bpm = song.bpm,
+    slots = [song.slot],
     progress = () => {},
     // Already rendered sample audio: [{ label, channels }]
     extra = [],
   } = {},
 ) {
-  const items = inventory(song, selected, locks);
+  const items = inventory(song, selected, locks, slots);
   const files = {},
     skipped = [];
   const title = safeName(song.title);
   for (const [idx, item] of items.entries()) {
-    const { i, step } = item;
+    const { i, step, slot } = item;
     const label =
       String(i + 1).padStart(2, "0") +
       "-" +
       safeName(names[i]) +
-      (step ? "-" + "ABCD"[song.slot] + String(step).padStart(2, "0") : "");
+      (step ? "-" + "ABCD"[slot] + String(step).padStart(2, "0") : "");
     const mono = shot(song, item, bpm);
     const pk = peak([mono]);
     if (pk < 1 / 32768) skipped.push(label);
