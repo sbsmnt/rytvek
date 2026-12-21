@@ -925,3 +925,20 @@ header .settingsToggle {
   width: 15px;
   height: 15px;
 }
+
+.fileGroup {
+  display: flex;
+}
+.fileGroup > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.fileGroup > button:last-child {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.fileGroup > button:is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+}

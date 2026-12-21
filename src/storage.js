@@ -19,6 +19,24 @@ export async function store(action, ...args) {
     tx.onabort = () => reject(tx.error);
   });
 }
+// The chosen folder is kept with the projects. Its record has no id, so it is never listed.
+export async function savedFolder() {
+  return (await store("get", "folder"))?.dir ?? null;
+}
+export async function rememberFolder(dir) {
+  if (dir) await store("put", { dir }, "folder");
+  else await store("delete", "folder");
+}
+// After a restart the browser may ask again. It only does so in response to a click.
+export async function allowed(dir) {
+  const mode = { mode: "readwrite" };
+  if ((await dir.queryPermission(mode)) === "granted") return true;
+  try {
+    return (await dir.requestPermission(mode)) === "granted";
+  } catch {
+    return false;
+  }
+}
 export const filename = (title) =>
   (title
     .trim()

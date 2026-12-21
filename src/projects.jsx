@@ -14,7 +14,15 @@ import {
 import { Panel } from "./features";
 import { blankProject, check, initial, tracks } from "./project";
 import { colors } from "./engine";
-import { store, listFolder, saveFolder, sameProject } from "./storage";
+import {
+  store,
+  listFolder,
+  saveFolder,
+  sameProject,
+  savedFolder,
+  rememberFolder,
+  allowed,
+} from "./storage";
 import { Button } from "@/components/ui/button";
 function Preview({ entry, load, remove, busy }) {
   const { song: s, date } = entry;
@@ -102,7 +110,8 @@ function Browser({ song, patch, load, save, location, locate }) {
     [status, msg] = useState(""),
     [busy, B] = useState(false),
     [search, Q] = useState(""),
-    [confirming, confirm] = useState(false);
+    [confirming, confirm] = useState(false),
+    [blocked, block] = useState(false);
   const input = useRef();
   const [history, remember] = useState([]);
   function rename(title) {
@@ -168,12 +177,25 @@ function Browser({ song, patch, load, save, location, locate }) {
       B(false);
     }
   }
+  // Reads the folder in use every time the window opens. After a restart it is still unknown,
+  // so look up the one chosen last time.
+  async function reopen() {
+    const dest =
+      location === undefined ? await savedFolder().catch(() => null) : location;
+    locate(dest);
+    const closed = Boolean(dest?.requestPermission) && !(await allowed(dest));
+    block(closed);
+    if (!closed) await refresh(dest);
+  }
   useEffect(() => {
-    task(() => refresh());
+    task(reopen);
   }, []);
   async function choose(dest) {
     await refresh(dest);
     locate(dest);
+    block(false);
+    // A list of files cannot be kept, and some browsers refuse to store a folder.
+    await rememberFolder(Array.isArray(dest) ? null : dest).catch(() => {});
   }
   async function snapshot() {
     // Read the location again, since another tab may have changed it.
@@ -192,7 +214,7 @@ function Browser({ song, patch, load, save, location, locate }) {
     msg("Deleted " + (s.title || "Untitled project"));
   }
   const updates = sameProject(entries, song.title);
-  const canSave = song.title.trim() && !Array.isArray(location);
+  const canSave = song.title.trim() && !Array.isArray(location) && !blocked;
   // Keep the listening level. Everything else starts from the defaults.
   const startNew = () => load({ ...blankProject(), volume: song.volume });
   function requestNew() {
@@ -339,16 +361,6 @@ function Browser({ song, patch, load, save, location, locate }) {
             task(() => choose(files));
           }}
         />
-        {window.showDirectoryPicker && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => input.current.click()}
-          >
-            Read folder
-          </Button>
-        )}
         <div className="space" />
         <input
           type="search"
@@ -366,8 +378,24 @@ function Browser({ song, patch, load, save, location, locate }) {
         ·{" "}
         {busy
           ? "Reading…"
-          : results.length + (results.length === 1 ? " project" : " projects")}
+          : blocked
+            ? "needs your permission"
+            : results.length +
+              (results.length === 1 ? " project" : " projects")}
       </p>
+      {blocked && !busy && (
+        <div className="confirmNew" role="group" aria-label="Folder access">
+          <p>
+            Your browser asks again before Rytvek can use “{location.name}”.
+          </p>
+          <div className="toolrow">
+            <Button size="sm" autoFocus onClick={() => task(reopen)}>
+              <FolderOpen />
+              Allow access
+            </Button>
+          </div>
+        </div>
+      )}
       <div role="status">{status}</div>
       <div className="collection">
         {results.map((entry) => (
@@ -386,7 +414,8 @@ function Browser({ song, patch, load, save, location, locate }) {
   );
 }
 export function Projects(props) {
-  const [location, locate] = useState(null);
+  // undefined: not looked up yet, null: browser storage
+  const [location, locate] = useState();
   const [open, toggle] = useState(false);
   return (
     <Panel

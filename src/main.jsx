@@ -6,7 +6,7 @@ import {
   Square,
   Undo2,
   Trash2,
-  FolderOpen,
+  Upload,
   Volume2,
   Plus,
   Minus,
@@ -697,15 +697,23 @@ function App({ start }) {
           {...{ mute, solo, M, S, engine, play, running, external }}
         />
         <input hidden type="file" accept=".json" ref={file} onChange={open} />
-        <Button variant="ghost" size="sm" onClick={() => file.current.click()}>
-          <FolderOpen />
-          Open
-        </Button>
-        <ExportDialog
-          song={song}
-          save={save}
-          externalBpm={external ? externalTempo : null}
-        />
+        <div className="fileGroup" role="group" aria-label="Project files">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Import"
+            title="Import a project file"
+            onClick={() => file.current.click()}
+          >
+            <Upload />
+            <span className="triggerText">Import</span>
+          </Button>
+          <ExportDialog
+            song={song}
+            save={save}
+            externalBpm={external ? externalTempo : null}
+          />
+        </div>
       </Appearance>
       {error && (
         <button role="alert" onClick={() => E("")}>
