@@ -1,0 +1,170 @@
+.modes button {
+  width: auto;
+  padding-inline: 12px;
+}
+.modes button.live {
+  box-shadow: inset 0 -2px var(--primary);
+}
+.song output {
+  font: 500 12px "IBM Plex Mono";
+  color: #c6cdd5;
+}
+.songAdd,
+.songTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.songAdd button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, #20263a);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--ink) 6%, #0b1021);
+  font-size: 13px;
+}
+.songAdd button span,
+.songHead span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.songAdd b,
+.songHead b,
+.songAdd svg {
+  color: var(--ink);
+}
+.songAdd svg {
+  width: 14px;
+  height: 14px;
+}
+.songAdd button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 16%, #0b1021);
+}
+.song button:disabled {
+  opacity: 0.4;
+}
+.songRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.songRows li {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, #20263a);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 4%, #0a0f1e);
+  cursor: grab;
+}
+.songRows li.chosen {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 11%, #0a0f1e);
+}
+.songRows li.playing {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.songRows li.target {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+.songBlock {
+  display: block;
+  width: 100%;
+  padding: 10px 12px 6px;
+  text-align: left;
+  cursor: inherit;
+}
+.songBlock:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.songHead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.songHead b {
+  font-size: 18px;
+}
+.songBlock svg {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: 8px;
+}
+.songRepeat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+.songRepeat button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: #b8c5dd;
+}
+.songRepeat button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.songRepeat svg {
+  width: 14px;
+  height: 14px;
+}
+.songRepeat output {
+  min-width: 38px;
+  text-align: center;
+}
+.songRepeat small {
+  margin-left: auto;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.songProgress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--ink);
+  transform-origin: left;
+}
+.songEmpty {
+  margin: 16px 0;
+  padding: 34px 16px;
+  border: 1px dashed #2b3350;
+  border-radius: 8px;
+  text-align: center;
+  color: #9db1cd;
+}
+.songTools {
+  min-height: 32px;
+  gap: 4px;
+  font-size: 13px;
+  color: #9db1cd;
+}
+@media (max-width: 650px) {
+  .songAdd small {
+    flex-basis: 100%;
+  }
+  .songAdd button span {
+    display: none;
+  }
+  .songRows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .songRepeat small {
+    display: none;
+  }
+}

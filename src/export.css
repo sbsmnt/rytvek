@@ -71,6 +71,21 @@
   color: var(--primary);
   font-size: 13px;
 }
+.exportTypes {
+  grid-template-columns: repeat(3, 1fr);
+}
+.formatRow:has(+ .formatRow) {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.deviceSteps {
+  margin: 12px 0;
+  padding-left: 20px;
+  list-style: decimal;
+  color: #c6cdd5;
+  font-size: 13px;
+  line-height: 1.6;
+}
 .voiceChoices {
   grid-template-columns: repeat(4, 1fr);
   margin: 10px 0 18px;
@@ -151,4 +166,20 @@
   .exportOptions .actions button {
     padding-inline: 7px;
   }
+}
+
+.songOrder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 14px 0;
+}
+.songOrder span {
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--primary) 10%, #111316);
+  font: 500 13px "IBM Plex Mono";
+}
+.songOrder small {
+  margin-left: 4px;
 }

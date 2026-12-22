@@ -194,7 +194,15 @@ h2 svg {
 }
 .row {
   display: grid;
-  grid-template-columns: 182px repeat(16, 1fr);
+  --head: 182px;
+  /* Every fourth column also holds the gap between beats, so the steps stay equal. */
+  --step: calc((100% - var(--head) - 16 * 6px - 3 * 7px) / 16);
+  grid-template-columns:
+    var(--head) repeat(
+      3,
+      var(--step) var(--step) var(--step) calc(var(--step) + 7px)
+    )
+    repeat(4, var(--step));
   gap: 6px;
   margin-top: 6px;
   align-items: center;
@@ -448,7 +456,7 @@ footer {
     font-size: 12px;
   }
   .row {
-    grid-template-columns: 150px repeat(16, 1fr);
+    --head: 150px;
   }
   .name {
     font-size: 12px;

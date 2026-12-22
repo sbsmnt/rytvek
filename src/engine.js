@@ -173,12 +173,26 @@ export class Engine {
     this.hits.add(h);
     source.onended = () => this.hits.delete(h);
     source.start(time);
+    return h;
+  }
+  // Scheduled repeats stop when the voice plays again.
+  cut(group, time) {
+    for (const h of this.hits)
+      // A repeat that lands on the new hit gives way to it, whatever the rounding.
+      if (h.roll && h.group === group && h.time > time - 0.0005) {
+        h.ended = true;
+        h.end = h.time;
+        h.gain.disconnect();
+        h.source.stop(h.time);
+        this.hits.delete(h);
+      }
   }
   fade(h, time) {
     h.ended = true;
     h.gain.gain.cancelScheduledValues(time);
     h.gain.gain.setTargetAtTime(0, time, 0.001);
-    h.source.stop(time + 0.008);
+    h.end = time + 0.008;
+    h.source.stop(h.end);
   }
   stop() {
     for (const h of this.hits) this.fade(h, this.ctx.currentTime);

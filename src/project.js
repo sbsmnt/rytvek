@@ -1,4 +1,6 @@
 import { checkVelocityMap } from "./velocity.js";
+import { checkRetrigs } from "./retrig.js";
+import { checkArrangement, emptySong } from "./arrange.js";
 import { specs, names, defaults } from "./engine.js";
 import { styles } from "./beats.js";
 import { validMod, defaultsMod } from "./mod.js";
@@ -46,6 +48,8 @@ export function check(o) {
       valid(beatGen.density, 0, 100) &&
       valid(beatGen.seed, 0, 4294967295),
   );
+  const arrangement = o.arrangement ?? emptySong();
+  ensure(checkArrangement(arrangement));
   const mods = o.version >= 3 ? o.mods : defaultsMod(),
     levels = o.version >= 3 ? o.levels : names.map(() => 0);
   ensure(
@@ -98,11 +102,19 @@ export function check(o) {
       velocities.length === 4 &&
       velocities.every((v, p) => checkVelocityMap(v, patterns[p])),
   );
+  const retrigs = o.retrigs ?? [{}, {}, {}, {}];
+  ensure(
+    Array.isArray(retrigs) &&
+      retrigs.length === 4 &&
+      retrigs.every((v, p) => checkRetrigs(v, patterns[p])),
+  );
   return {
     ...o,
     velocities,
+    retrigs,
     ...extra,
     beatGen,
+    arrangement,
     version: 5,
     mods,
     levels: current ? levels : levels.concat(-4),
@@ -137,6 +149,14 @@ export const blankProject = () => ({
   swing: 0,
   patterns: Array.from({ length: 4 }, blank),
 });
+// Patterns that hold any step, in order. Empty ones are left out of a full export.
+export const usedPatterns = (song) =>
+  song.patterns.flatMap((grid, slot) => {
+    const lanes = song.sample.enabled ? grid : grid.slice(0, 7);
+    return lanes.some((row) => row.slice(0, song.lengths[slot]).some(Boolean))
+      ? [slot]
+      : [];
+  });
 export function sound(s, i, n) {
   const values = s.locks[s.slot][i + ":" + n];
   return values ? s.kit[i].map((v, j) => values[j] ?? v) : s.kit[i];

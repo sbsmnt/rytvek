@@ -304,7 +304,8 @@
   .seq .bar > button {
     padding-inline: 7px;
   }
-  header > button {
+  header > button,
+  .fileGroup > button {
     padding-inline: 8px !important;
   }
 }

@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, AudioLines, FileJson, Package, Check } from "lucide-react";
+import {
+  Download,
+  AudioLines,
+  FileJson,
+  Package,
+  Check,
+  Grid2x2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "./features";
 import { colors } from "./engine";
-import { tracks } from "./project";
+import { tracks, usedPatterns } from "./project";
 import { isAudible } from "./sequence";
 import { makePack, inventory, voices } from "./pack";
 import { bounce } from "./bounce";
+import { songSlots, songSteps } from "./arrange.js";
+import { exportDigitakt } from "./digitakt-pack";
 import { hasAudio } from "./samples";
 import { sampleShots, usedSlices } from "./slices";
 import "./export.css";
@@ -57,7 +66,8 @@ function useFile() {
       say(
         audio
           ? result.duration.toFixed(3) + " s · stereo WAV"
-          : result.count +
+          : (result.project ? result.project + " + " : "") +
+              result.count +
               " WAV files" +
               (result.skipped.length
                 ? " · Silent voices skipped: " + result.skipped.join(", ")
@@ -115,34 +125,49 @@ export function GeneratorDownload({ song, kit, seed, all, voice }) {
   );
 }
 
-function ExportOptions({ song, save, externalBpm }) {
-  const [pack, mode] = useState(true),
+// Longer renders would not fit in the memory of a browser tab.
+const maxMinutes = 10;
+function ExportOptions({ song, save, externalBpm, songView }) {
+  const { rows } = song.arrangement;
+  const startSong = songView && rows.length > 0;
+  const [type, mode] = useState(startSong ? "wav" : "pack"),
+    [scope, choose] = useState(startSong ? "song" : "one"),
     [bits, depth] = useState(16),
     [selected, select] = useState(voices),
     [normalize, norm] = useState(true),
     [locks, include] = useState(false),
-    [tail, ring] = useState(false),
+    [tail, ring] = useState(startSong),
     [chops, chop] = useState("all");
   const [bpm] = useState(externalBpm || song.bpm);
   const { busy, info, reset, create } = useFile();
   const slot = song.slot,
-    length = song.lengths[slot],
-    grid = song.patterns[slot];
+    used = usedPatterns(song),
+    // Only a WAV can follow the song. The other types take every pattern instead.
+    whole = scope === "song" && type === "wav",
+    all = scope !== "one" && !whole,
+    slots = whole ? songSlots(song) : all ? used : [slot],
+    length = whole
+      ? songSteps(song)
+      : slots.reduce((sum, n) => sum + song.lengths[n], 0);
+  const pack = type === "pack",
+    digitakt = type === "digitakt";
+  const letters = (list) => list.map((n) => "ABCD"[n]).join(", ");
   const sampleReady = song.sample.enabled && hasAudio(song.sample);
   const choices = sampleReady ? [...voices, 7] : voices;
   const synths = selected.filter((i) => i < 7),
     withSample = sampleReady && selected.includes(7);
-  const variants = inventory(song, synths, true).length - synths.length;
+  const variants = inventory(song, synths, true, slots).length - synths.length;
   const sliceCounts = {
     all: song.sample.cuts.length - 1,
-    used: usedSlices(song).length,
+    used: usedSlices(song, slots).length,
     full: 1,
   };
   const count =
     synths.length +
     (locks ? variants : 0) +
     (withSample ? sliceCounts[chops] : 0);
-  const duration = (length * 15) / bpm;
+  const duration = (length * 15) / bpm,
+    tooLong = whole && duration > maxMinutes * 60;
   function update(set, v) {
     reset();
     set(v);
@@ -153,26 +178,78 @@ function ExportOptions({ song, save, externalBpm }) {
   const audible = (i) => isAudible(song, i) && song.levels[i] > -60;
   const empty =
     !song.volume ||
-    !lanes.some((i) => audible(i) && grid[i].slice(0, length).some(Boolean));
+    !slots.some((n) =>
+      lanes.some(
+        (i) =>
+          audible(i) &&
+          song.patterns[n][i].slice(0, song.lengths[n]).some(Boolean),
+      ),
+    );
   return (
     <div className="exportOptions">
       <fieldset disabled={busy}>
         <div className="exportTypes">
-          <button aria-pressed={pack} onClick={() => update(mode, true)}>
+          <button aria-pressed={pack} onClick={() => update(mode, "pack")}>
             <Package />
             Sample pack
           </button>
-          <button aria-pressed={!pack} onClick={() => update(mode, false)}>
+          <button
+            aria-pressed={type === "wav"}
+            onClick={() => update(mode, "wav")}
+          >
             <AudioLines />
             Pattern WAV
           </button>
+          <button
+            aria-pressed={digitakt}
+            onClick={() => update(mode, "digitakt")}
+          >
+            <Grid2x2 />
+            Digitakt II
+          </button>
         </div>
+        {!digitakt && (
+          <div className="formatRow">
+            <label>
+              Patterns{" "}
+              <select
+                aria-label="Patterns to export"
+                value={whole ? "song" : all ? "all" : "one"}
+                onChange={(e) => {
+                  update(choose, e.target.value);
+                  // A song has a real ending. A pattern is made to loop.
+                  ring(e.target.value === "song");
+                }}
+              >
+                <option value="one">
+                  {"ABCD"[slot]} · {song.labels[slot] || "Untitled"}
+                </option>
+                <option value="all" disabled={!used.length}>
+                  All patterns ({letters(used) || "empty"})
+                </option>
+                {type === "wav" && (
+                  <option value="song" disabled={!rows.length}>
+                    Song ({rows.length || "empty"}
+                    {rows.length === 1
+                      ? " block"
+                      : rows.length
+                        ? " blocks"
+                        : ""}
+                    )
+                  </option>
+                )}
+              </select>
+            </label>
+            {all && used.length < 4 && <output>Empty patterns skipped</output>}
+          </div>
+        )}
         <div className="formatRow">
           <label>
             Format{" "}
             <select
               aria-label="Audio format"
-              value={bits}
+              value={digitakt ? 16 : bits}
+              disabled={digitakt}
               onChange={(e) => update(depth, +e.target.value)}
             >
               <option value="16">Digitakt II + Tonverk · 16-bit</option>
@@ -181,10 +258,46 @@ function ExportOptions({ song, save, externalBpm }) {
           </label>
           <output>
             48 kHz · PCM ·{" "}
-            {pack ? (withSample ? "Mono voices" : "Mono") : "Stereo"}
+            {digitakt
+              ? "Mono voices"
+              : pack
+                ? withSample
+                  ? "Mono voices"
+                  : "Mono"
+                : "Stereo"}
           </output>
         </div>
-        {pack ? (
+        {digitakt ? (
+          <>
+            <p>
+              A Digitakt II project with patterns A–D as A01–A04, plus the
+              samples its tracks use. Steps, velocity, accents, lengths, swing
+              tempo and retriggers carry over. Parameter locks and slices become
+              sample locks.
+            </p>
+            <ol className="deviceSteps">
+              <li>
+                Import the .dt2prj into an empty slot with Elektron Transfer.
+              </li>
+              <li>
+                In Transfer, drop the sample folder into INCOMING on the device.
+              </li>
+              <li>
+                Open the project on the Digitakt II. Press FUNC + SAMPLING, go
+                to +DRIVE / INCOMING, select everything in the folder and choose
+                LOAD TO PROJECT. The samples fill slots A001 and up, where the
+                tracks expect them.
+              </li>
+            </ol>
+            <p>
+              Uses an unofficial format. Back up your projects in Transfer
+              first. Mute, solo and the master volume are not included.
+              {song.sample.enabled &&
+                !sampleReady &&
+                " To include the sample track, load audio in the break slicer."}
+            </p>
+          </>
+        ) : pack ? (
           <>
             <div className="packSelect">
               <strong>Voices</strong>
@@ -231,7 +344,8 @@ function ExportOptions({ song, save, externalBpm }) {
                 >
                   <option value="all">All slices ({sliceCounts.all})</option>
                   <option value="used" disabled={!sliceCounts.used}>
-                    Slices used in pattern {"ABCD"[slot]} ({sliceCounts.used})
+                    Slices used in {all ? "patterns" : "pattern"}{" "}
+                    {letters(slots)} ({sliceCounts.used})
                   </option>
                   <option value="full">Full sample (1)</option>
                 </select>
@@ -252,8 +366,8 @@ function ExportOptions({ song, save, externalBpm }) {
                 checked={locks && !!variants}
                 onChange={(e) => update(include, e.target.checked)}
               />
-              Include distinct parameter locks from pattern {"ABCD"[slot]} (+
-              {variants})
+              Include distinct parameter locks from{" "}
+              {all ? "patterns" : "pattern"} {letters(slots)} (+{variants})
             </label>
             <p>
               One-shots include voice modulation at {bpm} BPM. Mixer settings
@@ -269,22 +383,43 @@ function ExportOptions({ song, save, externalBpm }) {
           <>
             <div className="bouncePreview">
               <strong>
-                {"ABCD"[slot]} · {song.labels[slot] || "Untitled"}
+                {whole
+                  ? "Song"
+                  : all
+                    ? slots.map((n) => "ABCD"[n]).join(" → ")
+                    : "ABCD"[slot] + " · " + (song.labels[slot] || "Untitled")}
               </strong>
               <output>
                 {length} steps · {bpm} BPM · {duration.toFixed(3)} s
               </output>
             </div>
-            <div className="mini">
-              {lanes.map((i) => (
+            {whole && (
+              <div className="songOrder">
+                {rows.map(({ slot, repeat }, i) => (
+                  <span key={i}>
+                    {"ABCD"[slot]}
+                    {repeat > 1 && <small>×{repeat}</small>}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="mini" hidden={whole}>
+              {(whole ? [] : lanes).map((i) => (
                 <div
                   key={i}
                   style={{ "--ink": colors[i], opacity: audible(i) ? 1 : 0.28 }}
                 >
                   <span>{tracks[i]}</span>
-                  {grid[i].slice(0, length).map((v, j) => (
-                    <i key={j} className={"hit" + (i === 7 && v ? 2 : v)} />
-                  ))}
+                  {slots.map((n) =>
+                    song.patterns[n][i]
+                      .slice(0, song.lengths[n])
+                      .map((v, j) => (
+                        <i
+                          key={n + ":" + j}
+                          className={"hit" + (i === 7 && v ? 2 : v)}
+                        />
+                      )),
+                  )}
                 </div>
               ))}
             </div>
@@ -297,12 +432,16 @@ function ExportOptions({ song, save, externalBpm }) {
               Let the last hits ring out (up to 3 seconds)
             </label>
             <p>
-              {empty
-                ? "No audible steps. Check mute, solo and volume."
-                : (tail
-                    ? "Starts from silence."
-                    : "Exact loop length with tails carried across the downbeat.") +
-                  " Includes swing, accents, locks, mixer levels and all audible tracks."}
+              {tooLong
+                ? "Songs over " +
+                  maxMinutes +
+                  " minutes are too long to export in one file. Remove some repeats or export the patterns."
+                : empty
+                  ? "No audible steps. Check mute, solo and volume."
+                  : (tail
+                      ? "Starts from silence."
+                      : "Exact loop length with tails carried across the downbeat.") +
+                    " Includes swing, accents, locks, mixer levels and all audible tracks."}
             </p>
           </>
         )}
@@ -315,27 +454,41 @@ function ExportOptions({ song, save, externalBpm }) {
         <div className="space" />
         <Button
           loading={busy}
-          disabled={pack ? !count : empty}
+          disabled={digitakt ? !used.length : pack ? !count : empty || tooLong}
           onClick={() =>
             create(async (progress) =>
-              pack
-                ? makePack(song, {
-                    extra: withSample
-                      ? await sampleShots(song, chops, bpm)
-                      : [],
-                    selected: synths,
-                    normalize,
-                    locks,
-                    bpm,
-                    bits,
-                    progress,
-                  })
-                : bounce(song, { bpm, bits, tail, progress }),
+              digitakt
+                ? exportDigitakt(song, { bpm, sampleReady, progress })
+                : pack
+                  ? makePack(song, {
+                      extra: withSample
+                        ? await sampleShots(song, chops, bpm, slots)
+                        : [],
+                      slots,
+                      selected: synths,
+                      normalize,
+                      locks,
+                      bpm,
+                      bits,
+                      progress,
+                    })
+                  : bounce(song, {
+                      bpm,
+                      bits,
+                      tail,
+                      slots,
+                      name: whole ? "Song" : undefined,
+                      progress,
+                    }),
             )
           }
         >
           <Download />
-          {pack ? "Download ZIP · " + count : "Download WAV"}
+          {digitakt
+            ? "Download project"
+            : pack
+              ? "Download ZIP · " + count
+              : "Download WAV"}
         </Button>
       </div>
       {info}
