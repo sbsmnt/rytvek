@@ -162,3 +162,21 @@ export function replaceRegion(
     place(rolls, retrigs, rows, start, end),
   ];
 }
+// Moves one step of a voice to another step, with its locks, velocity and retrigger. The step
+// it lands on is replaced. With `copy` the first step stays.
+export function moveStep(grid, maps, i, from, to, copy = false) {
+  const a = i + ":" + from,
+    b = i + ":" + to;
+  const row = grid[i].with(to, grid[i][from]);
+  const next = grid.with(i, copy ? row : row.with(from, 0));
+  return [
+    next,
+    maps.map((values) => {
+      const out = { ...values };
+      if (a in values) out[b] = structuredClone(values[a]);
+      else delete out[b];
+      if (!copy) delete out[a];
+      return out;
+    }),
+  ];
+}

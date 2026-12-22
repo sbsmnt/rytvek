@@ -45,7 +45,7 @@ import { sliceOf, encode, repeats } from "./generation";
 import { tracks } from "./project";
 
 import { Pages, Mixer, Beats, Modulation, HistoryButtons } from "./features";
-import { copyPage, replaceRegion } from "./beats";
+import { copyPage, moveStep, replaceRegion } from "./beats";
 const engine = new Engine(),
   slots = ["A", "B", "C", "D"],
   steps = Array.from({ length: 16 }, (_, i) => i);
@@ -186,7 +186,9 @@ function historyKey(e) {
 }
 function App({ start }) {
   const [panel, openPanel] = useState(null),
-    [inspect, inspecting] = useState(false);
+    [inspect, inspecting] = useState(false),
+    // The step being dragged on the grid: its voice, where it came from and where it is.
+    [drag, setDrag] = useState(null);
   const [song, write] = useState(start),
     [voice, select] = useState(0),
     [running, run] = useState(false),
@@ -741,6 +743,22 @@ function App({ start }) {
     if (!next) delete copy[i + ":" + j];
     change(grid.with(i, grid[i].with(j, next)), slot, copy);
   }
+  // Drops a dragged step on another step of its voice. Alt copies it.
+  function dropStep(i, from, to, copy) {
+    setDrag(null);
+    if (to === null || to === from) return;
+    const [rows, [nextMap, nextVelocities, nextRetrigs]] = moveStep(
+      grid,
+      [map, velocities, retrigs],
+      i,
+      from,
+      to,
+      copy,
+    );
+    change(rows, slot, nextMap, length, nextVelocities, null, nextRetrigs);
+    openPanel(null);
+    if (i === voice && (target === from || target === to)) T(to);
+  }
   function lockValues(next, tag) {
     const copy = { ...map };
     if (Object.keys(next).length) copy[key] = next;
@@ -1228,6 +1246,13 @@ function App({ start }) {
                       open={openPanel}
                       cuts={sample.cuts.length - 1}
                       edit={(shift, alt) => edit(i, j, accent || shift, alt)}
+                      lifted={drag?.i === i && drag.from === j}
+                      landing={
+                        drag?.i === i && drag.to === j && drag.to !== drag.from
+                      }
+                      copying={!!drag?.copy}
+                      drag={(to, copy) => setDrag({ i, from: j, to, copy })}
+                      drop={(to, copy) => dropStep(i, j, to, copy)}
                     />
                   ))}
                 </div>

@@ -33,6 +33,7 @@ To chop a break, click **+ Sample track**, then **Upload a sample** and choose a
 | `Shift`-click a step       | Write an accented hit        |
 | Right-click or hold a step | Velocity, locks and audition |
 | `Alt`-click a synth step   | Edit its parameter locks     |
+| Drag a hit along its row   | Move it, or copy with `Alt`  |
 | `Shift`-drag a dial        | Fine adjustment              |
 | Double-click a dial        | Reset                        |
 

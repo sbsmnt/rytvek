@@ -37,15 +37,79 @@ export function Pad({
   open,
   edit,
   cuts,
+  lifted,
+  landing,
+  copying,
+  drag,
+  drop,
 }) {
   const timer = useRef(),
     press = useRef(),
-    consumed = useRef(false);
+    consumed = useRef(false),
+    // A press on a hit that may become a drag: where it started, and once it moves, the step
+    // under the pointer.
+    grab = useRef(null),
+    latest = useRef(),
+    onKey = useRef((e) => latest.current.keys(e)).current;
   function cancel() {
     clearTimeout(timer.current);
     press.current = null;
   }
-  useEffect(() => cancel, []);
+  // Escape puts the step back. Alt switches between moving and copying without a move.
+  function keys(e) {
+    const g = grab.current;
+    if (!g?.on) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      // The press stays, so its release does not count as a click.
+      finish(null);
+      grab.current = { dead: true };
+    } else if (e.key === "Alt" && g.copy !== e.altKey) {
+      g.copy = e.altKey;
+      drag(g.to, g.copy);
+    }
+  }
+  // Skips the click that follows the release, but not a later one from the keyboard.
+  function consume() {
+    consumed.current = true;
+    setTimeout(() => (consumed.current = false));
+  }
+  function listen(on) {
+    const method = on ? "addEventListener" : "removeEventListener";
+    window[method]("keydown", onKey, true);
+    window[method]("keyup", onKey, true);
+  }
+  function finish(to, copy) {
+    const g = grab.current;
+    grab.current = null;
+    listen(false);
+    if (g?.on) {
+      consume();
+      drop(to, copy);
+    }
+  }
+  // Handlers that outlive a render reach the newest ones through here.
+  latest.current = { keys, finish };
+  useEffect(
+    () => () => {
+      cancel();
+      latest.current.finish(null);
+    },
+    [],
+  );
+  function follow(e) {
+    const g = grab.current,
+      under = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest('.pad[data-track="' + i + '"]');
+    const to = under ? +under.dataset.step : null;
+    if (to !== g.to || e.altKey !== g.copy) {
+      g.to = to;
+      g.copy = e.altKey;
+      drag(to, e.altKey);
+    }
+  }
   function menu(el) {
     cancel();
     open({ i, n, anchor: el });
@@ -69,8 +133,11 @@ export function Pad({
         " · " +
         (locked ? "Parameter locks · " : "") +
         (velocity ? "Velocity " + velocity + " · " : "") +
+        (code ? "Drag to move, Alt-drag to copy · " : "") +
         "Right-click or hold for details"
       }
+      data-track={i}
+      data-step={n}
       className={[
         "pad",
         code ? (accent ? "v2" : "v1") : "v0",
@@ -78,6 +145,10 @@ export function Pad({
         chosen && "chosen",
         velocity && "customVel",
         hits > 1 && "rolling",
+        lifted && "lifted",
+        lifted && copying && "copying",
+        landing && "landing",
+        landing && copying && "copying",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -95,6 +166,12 @@ export function Pad({
       }}
       onPointerDown={(e) => {
         consumed.current = false;
+        grab.current = null;
+        if (code && e.button === 0 && !e.ctrlKey) {
+          grab.current = { x: e.clientX, y: e.clientY, on: false };
+          // Keeps the moves coming when the pointer leaves the pad.
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
         if (e.pointerType === "mouse") return;
         const el = e.currentTarget;
         press.current = [e.clientX, e.clientY];
@@ -112,9 +189,32 @@ export function Pad({
           ) > 9
         )
           cancel();
+        const g = grab.current;
+        if (!g || g.dead) return;
+        if (!g.on) {
+          const dx = e.clientX - g.x,
+            dy = e.clientY - g.y;
+          if (Math.hypot(dx, dy) < (e.pointerType === "mouse" ? 5 : 9)) return;
+          cancel();
+          g.on = true;
+          g.to = n;
+          g.copy = e.altKey;
+          drag(n, e.altKey);
+          listen(true);
+        }
+        follow(e);
       }}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
+      onPointerUp={(e) => {
+        cancel();
+        const g = grab.current;
+        if (g?.on) finish(g.to, e.altKey);
+        else if (g?.dead) consume();
+        grab.current = null;
+      }}
+      onPointerCancel={() => {
+        cancel();
+        finish(null);
+      }}
       onPointerLeave={cancel}
       onClick={(e) => {
         if (consumed.current) {

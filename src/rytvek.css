@@ -312,6 +312,26 @@ footer {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
+/* Hits drag sideways along their row, so a touch only scrolls the page up and down. */
+.row .pad.v1,
+.row .pad.v2 {
+  touch-action: pan-y;
+}
+.row .pad.lifted {
+  cursor: grabbing;
+  opacity: 0.4;
+}
+.row .pad.lifted.copying {
+  cursor: copy;
+  opacity: 0.75;
+}
+.row .pad.landing {
+  z-index: 2;
+  outline: 2px dashed #f4fbff;
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--ink) 45%, #141a2b);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ink) 45%, transparent);
+}
 .scope {
   border-color: color-mix(in srgb, var(--primary) 14%, #222739);
   background-color: color-mix(in srgb, var(--primary) 2%, #060b15);
