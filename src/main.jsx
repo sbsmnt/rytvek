@@ -58,7 +58,7 @@ import { emptyHistory, record, redo, sameSteps, undo } from "./history.js";
 import { SlidersHorizontal } from "lucide-react";
 import { Appearance } from "./appearance";
 import "./rytvek.css";
-import { Follower, sendTicks } from "./midi";
+import { Follower, Leader } from "./midi";
 import { LockKeyhole, Cable } from "lucide-react";
 async function load() {
   try {
@@ -454,13 +454,7 @@ function App({ start }) {
     const d = device.current;
     if (d.follower) d.follower.active = false;
     clearTimeout(d.timer);
-    if (d.sending) {
-      try {
-        d.output.clear();
-        d.output.send([0xfc]);
-      } catch {}
-      d.sending = false;
-    }
+    d.leader?.stop();
     if (ring !== true) engine.stop();
     run(false);
     mark(null);
@@ -523,6 +517,7 @@ function App({ start }) {
       setRoute(value);
       if (!input) {
         d.output = port;
+        d.leader = new Leader(port);
         return;
       }
       d.input = port;
@@ -584,7 +579,9 @@ function App({ start }) {
     if (!(await unlock()) || clock.current !== null || device.current !== d)
       return;
     begin();
-    let time = engine.ctx.currentTime + 0.04,
+    // After a quick stop, Start has to come after the Stop still on its way.
+    let time =
+        engine.ctx.currentTime + Math.max(0.04, (d.leader?.wait() ?? 0) / 1000),
       n = playing.current === "song" ? songSteps(song, from) : 0,
       pairBpm,
       pairSwing;
@@ -607,28 +604,27 @@ function App({ start }) {
         if (n % 2 === 0) {
           pairBpm = s.bpm;
           pairSwing = s.swing;
-          if (d.output) {
-            try {
-              const when = performance.now() + Math.max(0, time - now) * 1000;
-              if (!d.sending) {
-                d.output.send([0xfa], when);
-                d.sending = true;
-              }
-              sendTicks(d.output, when, pairBpm);
-            } catch {
-              detach();
-              E("MIDI clock output failed.");
-              return;
-            }
-          }
+          d.leader?.pair(
+            performance.now() + Math.max(0, time - now) * 1000,
+            pairBpm,
+          );
         }
         fire(at, n, time, pairBpm, pairSwing);
         time += interval(pairBpm, pairSwing, n++);
       }
     }
+    function pump() {
+      tick();
+      try {
+        d.leader?.flush(90);
+      } catch {
+        detach();
+        E("MIDI clock output failed.");
+      }
+    }
     run(true);
-    clock.current = setInterval(tick, 18);
-    tick();
+    clock.current = setInterval(pump, 18);
+    pump();
   }
   useEffect(() => {
     function key(e) {
